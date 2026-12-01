@@ -99,6 +99,8 @@ MonoBehaviour:
       m_LigatureGlyphID: 11828
     - m_ComponentGlyphIDs: 082e0000522e0000092e0000
       m_LigatureGlyphID: 11824
+    - m_ComponentGlyphIDs: 150000005a000000422e0000
+      m_LigatureGlyphID: 12095
     m_GlyphPairAdjustmentRecords: []
     m_MarkToBaseAdjustmentRecords: []
     m_MarkToMarkAdjustmentRecords: []
