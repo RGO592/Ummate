@@ -4,11 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// K habitat journal (function-check UI; art is replaced later). Left: every habitat of HabitatCatalog with its
-// discovery state. Right: the selected habitat's name, state, a shape preview built from its pattern offsets
-// (blank "?" Hex slots in exactly the judged arrangement, no environment icons) and the environments it needs as
-// text, generated from the same definition. Created at runtime by QuestWindow (one per gameplay scene) and locks
-// that scene's gameplay input while open, like the quest window.
+// The scene's quest window owns the journal and its input lock. GameplayUI supplies the book artwork.
 [DisallowMultipleComponent]
 public sealed class HabitatJournalUI : MonoBehaviour
 {
@@ -21,8 +17,9 @@ public sealed class HabitatJournalUI : MonoBehaviour
     private const float SlotWidth = 84f;
     private static Sprite hexSprite;
 
-    private TMP_FontAsset font;
-    private Sprite panelSprite, buttonSprite, closeSprite;
+    private TMP_FontAsset font, titleFont;
+    private Sprite coverSprite, bookmarkSprite;
+    private Sprite panelSprite, closeSprite;
     private int sortingOrder = 255;
     private Behaviour[] inputComponents;
     private Rigidbody playerBody;
@@ -45,9 +42,19 @@ public sealed class HabitatJournalUI : MonoBehaviour
     public void Configure(TMP_FontAsset uiFont, Sprite panel, Sprite button, Sprite close, int order, Behaviour[] inputs,
         Rigidbody body, PauseMenu pause, TradingPostUI trading, SleepTransition sleep, QuestWindow quests)
     {
-        font = uiFont; panelSprite = panel; buttonSprite = button; closeSprite = close; sortingOrder = order;
+        font = uiFont; panelSprite = panel; closeSprite = close; sortingOrder = order;
         inputComponents = inputs; playerBody = body; pauseMenu = pause; tradingPost = trading; sleepTransition = sleep;
         questWindow = quests;
+    }
+
+    public void BindBook(Sprite cover, Sprite pages, Sprite bookmark, Sprite close, TMP_FontAsset heading, TMP_FontAsset body)
+    {
+        coverSprite = cover;
+        panelSprite = pages;
+        bookmarkSprite = bookmark;
+        closeSprite = close;
+        titleFont = heading;
+        font = body;
     }
 
     private static bool TogglePressed => Application.isFocused && Keyboard.current != null && Keyboard.current.kKey.wasPressedThisFrame;
@@ -124,18 +131,21 @@ public sealed class HabitatJournalUI : MonoBehaviour
     private void Refresh()
     {
         if (!IsOpen || root == null || catalog == null) return;
-        foreach (var row in rows)
+        for (int i = 0; i < rows.Count; i++)
         {
+            var row = rows[i];
             bool found = HabitatRecords.IsDiscovered(row.habitat.Id);
-            row.label.text = $"{row.habitat.DisplayName}\n<size=75%><color=#{ColorUtility.ToHtmlStringRGB(found ? FoundColor : MutedColor)}>{(found ? "발견" : "미발견")}</color></size>";
-            row.background.color = row.habitat == selected ? new Color(1f, 0.86f, 0.6f) : Color.white;
+            row.label.text = $"{i + 1:00}     {(found ? row.habitat.DisplayName : "미발견")}";
+            row.label.color = found ? TextColor : MutedColor;
+            row.background.color = row.habitat == selected
+                ? new Color(0.78f, 0.56f, 0.26f, 0.38f) : new Color(0.76f, 0.60f, 0.38f, 0.12f);
         }
         if (selected == null) return;
         bool discovered = HabitatRecords.IsDiscovered(selected.Id);
-        nameText.text = selected.DisplayName;
+        nameText.text = discovered ? selected.DisplayName : "미발견 서식지";
         stateText.text = discovered ? "발견함" : "아직 발견하지 못했어";
         stateText.color = discovered ? FoundColor : MutedColor;
-        requirementText.text = $"필요한 환경:  {selected.RequirementText}";
+        requirementText.text = discovered ? $"필요한 환경   {selected.RequirementText}" : "서식지를 발견하면 동물 이름과 필요한 환경이 기록돼요.";
         BuildPreview(selected, discovered);
     }
 
@@ -186,78 +196,83 @@ public sealed class HabitatJournalUI : MonoBehaviour
         CanvasScaler scaler = root.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
         RectTransform dim = CreateRect("Dim", root.transform);
         Stretch(dim);
         dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.38f);
 
-        RectTransform panel = CreateRect("Panel", root.transform);
-        panel.sizeDelta = new Vector2(1100f, 660f);
-        ApplySprite(panel.gameObject.AddComponent<Image>(), panelSprite, PanelFallback);
+        RectTransform book = CreateRect("Book", root.transform);
+        book.sizeDelta = new Vector2(1765f, 975f);
+        ApplySprite(book.gameObject.AddComponent<Image>(), coverSprite, SlotEdge);
 
-        TMP_Text title = CreateText("Title", panel, "생태 도감", 34f, TextAlignmentOptions.Center);
-        Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -44f), new Vector2(0f, 56f));
+        RectTransform pages = CreateRect("Pages", book);
+        pages.sizeDelta = new Vector2(1703f, 932f);
+        pages.anchoredPosition = new Vector2(0f, 9f);
+        ApplySprite(pages.gameObject.AddComponent<Image>(), panelSprite, PanelFallback);
 
-        Button close = CreateButton("Close", panel, closeSprite != null ? "" : "X", Close);
-        RectTransform closeRect = (RectTransform)close.transform;
-        closeRect.anchorMin = closeRect.anchorMax = closeRect.pivot = Vector2.one;
-        closeRect.anchoredPosition = new Vector2(-20f, -20f);
-        closeRect.sizeDelta = new Vector2(44f, 44f);
-        if (closeSprite != null) ApplySprite(close.GetComponent<Image>(), closeSprite, Color.white);
-
-        // Left: the list.
-        listRoot = CreateRect("List", panel);
-        Place(listRoot, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(190f, -20f), new Vector2(300f, -180f));
+        // Both pages have an inner margin at the fold. The single ribbon marks the forest/river section.
+        RectTransform left = PageContent("Index", pages, -416f);
+        TMP_Text title = CreateText("Title", left, "생태 도감", 64f, TextAlignmentOptions.Left);
+        if (titleFont != null) title.font = titleFont;
+        Strip(title.rectTransform, -52f, 88f);
+        TMP_Text category = CreateText("Category", left, "숲과 강", 36f, TextAlignmentOptions.Left);
+        category.color = FoundColor;
+        Strip(category.rectTransform, -151f, 56f);
+        listRoot = CreateRect("List", left);
+        Strip(listRoot, -417f, 440f);
         VerticalLayoutGroup list = listRoot.gameObject.AddComponent<VerticalLayoutGroup>();
-        list.spacing = 10f;
+        list.spacing = 12f;
         list.childControlWidth = list.childControlHeight = true;
         list.childForceExpandWidth = true;
         list.childForceExpandHeight = false;
-        catalog = catalog != null ? catalog : HabitatCatalog.Load();
         foreach (HabitatDefinition habitat in catalog.Habitats)
         {
             if (habitat == null) continue;
             HabitatDefinition target = habitat;
-            Button row = CreateButton($"Row_{habitat.Id}", listRoot, "", () => Select(target));
+            Button row = CreateButton($"Row_{habitat.Id}", listRoot, () => Select(target));
             row.gameObject.AddComponent<LayoutElement>().preferredHeight = 76f;
-            TMP_Text label = CreateText("Label", row.transform, "", 26f, TextAlignmentOptions.MidlineLeft);
+            TMP_Text label = CreateText("Label", row.transform, "", 34f, TextAlignmentOptions.MidlineLeft);
             Stretch(label.rectTransform);
-            label.margin = new Vector4(22f, 0f, 12f, 0f);
+            label.margin = new Vector4(24f, 0f, 12f, 0f);
             rows.Add((habitat, row.GetComponent<Image>(), label));
         }
 
-        // Right: the detail of the selected habitat.
-        RectTransform detail = CreateRect("Detail", panel);
-        detail.anchorMin = Vector2.zero;
-        detail.anchorMax = Vector2.one;
-        detail.offsetMin = new Vector2(380f, 60f);
-        detail.offsetMax = new Vector2(-50f, -110f);
-        nameText = CreateText("Name", detail, "", 40f, TextAlignmentOptions.TopLeft);
-        Place(nameText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -30f), new Vector2(0f, 60f));
-        stateText = CreateText("State", detail, "", 24f, TextAlignmentOptions.TopLeft);
-        Place(stateText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -78f), new Vector2(0f, 36f));
-
-        TMP_Text patternLabel = CreateText("PatternLabel", detail, "서식지 패턴", 22f, TextAlignmentOptions.TopLeft);
-        patternLabel.color = MutedColor;
-        Place(patternLabel.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -122f), new Vector2(0f, 30f));
-        RectTransform previewFrame = CreateRect("PreviewFrame", detail);
-        Place(previewFrame, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -262f), new Vector2(0f, 240f));
-        previewFrame.gameObject.AddComponent<Image>().color = new Color(0.9f, 0.85f, 0.74f, 0.55f);
-        previewRoot = CreateRect("Preview", previewFrame);
-        previewRoot.anchorMin = previewRoot.anchorMax = new Vector2(0.5f, 0.5f);
+        RectTransform detail = PageContent("Detail", pages, 416f);
+        nameText = CreateText("Name", detail, "", 52f, TextAlignmentOptions.Left);
+        if (titleFont != null) nameText.font = titleFont;
+        Strip(nameText.rectTransform, -52f, 82f);
+        stateText = CreateText("State", detail, "", 32f, TextAlignmentOptions.Left);
+        Strip(stateText.rectTransform, -138f, 52f);
+        TMP_Text patternLabel = CreateText("PatternLabel", detail, "서식지 패턴", 32f, TextAlignmentOptions.Left);
+        Strip(patternLabel.rectTransform, -235f, 52f);
+        RectTransform frame = CreateRect("PreviewFrame", detail);
+        Strip(frame, -402f, 266f);
+        frame.gameObject.AddComponent<Image>().color = new Color(0.68f, 0.54f, 0.33f, 0.12f);
+        previewRoot = CreateRect("Preview", frame);
         previewRoot.sizeDelta = Vector2.zero;
-
-        requirementText = CreateText("Requirement", detail, "", 28f, TextAlignmentOptions.TopLeft);
-        Place(requirementText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -412f), new Vector2(0f, 44f));
-        TMP_Text rule = CreateText("Rule", detail, "칸 모양과 위치가 그림과 같아야 해요. 돌리거나 좌우를 뒤집어 놓아도 괜찮아요.", 20f, TextAlignmentOptions.TopLeft);
+        requirementText = CreateText("Requirement", detail, "", 32f, TextAlignmentOptions.TopLeft);
+        requirementText.textWrappingMode = TextWrappingModes.Normal;
+        Strip(requirementText.rectTransform, -609f, 96f);
+        TMP_Text rule = CreateText("Rule", detail, "칸 모양과 위치가 그림과 같아야 해요. 돌리거나 좌우를 뒤집어 놓아도 괜찮아요.", 26f, TextAlignmentOptions.TopLeft);
         rule.color = MutedColor;
         rule.textWrappingMode = TextWrappingModes.Normal;
-        Place(rule.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -460f), new Vector2(0f, 56f));
+        Strip(rule.rectTransform, -704f, 88f);
 
-        TMP_Text hint = CreateText("Hint", panel, "K / Esc: 닫기", 18f, TextAlignmentOptions.Center);
-        hint.color = MutedColor;
-        Place(hint.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 30f), new Vector2(0f, 30f));
+        RectTransform bookmark = CreateRect("ForestRiverBookmark", book);
+        bookmark.anchoredPosition = new Vector2(-182f, -464f);
+        bookmark.sizeDelta = new Vector2(98f, 89f);
+        Image ribbon = bookmark.gameObject.AddComponent<Image>();
+        ApplySprite(ribbon, bookmarkSprite, FoundColor);
+        ribbon.raycastTarget = false;
+
+        Button close = CreateButton("Close", book, Close);
+        RectTransform closeRect = (RectTransform)close.transform;
+        closeRect.anchoredPosition = new Vector2(822f, 442f);
+        closeRect.sizeDelta = new Vector2(88f, 89f);
+        ApplySprite(close.GetComponent<Image>(), closeSprite, PanelFallback);
+        TMP_Text cross = CreateText("Cross", closeRect, "×", 48f, TextAlignmentOptions.Center);
+        Stretch(cross.rectTransform);
         root.SetActive(false);
     }
 
@@ -304,14 +319,20 @@ public sealed class HabitatJournalUI : MonoBehaviour
         rect.offsetMin = rect.offsetMax = Vector2.zero;
     }
 
-    // Anchored strip: position is the pivot's offset, size the delta along non-stretched axes.
-    private static void Place(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax, Vector2 position, Vector2 size)
+    private static RectTransform PageContent(string name, Transform pages, float x)
     {
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = position;
-        rect.sizeDelta = size;
+        RectTransform rect = CreateRect(name, pages);
+        rect.anchoredPosition = new Vector2(x, 0f);
+        rect.sizeDelta = new Vector2(670f, 760f);
+        return rect;
+    }
+
+    private static void Strip(RectTransform rect, float y, float height)
+    {
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = Vector2.one;
+        rect.anchoredPosition = new Vector2(0f, y);
+        rect.sizeDelta = new Vector2(0f, height);
     }
 
     private static void ApplySprite(Image image, Sprite sprite, Color fallback)
@@ -334,21 +355,14 @@ public sealed class HabitatJournalUI : MonoBehaviour
         return label;
     }
 
-    private Button CreateButton(string objectName, Transform parent, string text, UnityEngine.Events.UnityAction onClick)
+    private Button CreateButton(string objectName, Transform parent, UnityEngine.Events.UnityAction onClick)
     {
         RectTransform rect = CreateRect(objectName, parent);
         Image image = rect.gameObject.AddComponent<Image>();
-        ApplySprite(image, buttonSprite, new Color(0.9f, 0.84f, 0.72f));
-        if (buttonSprite != null) image.color = Color.white;
         Button button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
         button.navigation = new Navigation { mode = Navigation.Mode.None };
         button.onClick.AddListener(onClick);
-        if (!string.IsNullOrEmpty(text))
-        {
-            TMP_Text label = CreateText("Label", rect, text, 22f, TextAlignmentOptions.Center);
-            Stretch(label.rectTransform);
-        }
         return button;
     }
 
