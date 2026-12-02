@@ -63,6 +63,12 @@ public sealed class PrologueSequence : MonoBehaviour
     [SerializeField, Min(0f)] private float inputDebounceSeconds = 0.25f;
     [SerializeField] private float arrowBobPixels = 8f;
     [SerializeField] private float arrowBobSpeed = 4f;
+    [Header("Skip")]
+    [SerializeField] private bool showSkipButton = true;
+    [SerializeField] private string skipLabel = "건너뛰기";
+    [SerializeField, Tooltip("Top-right corner offset on the 1920x1080 canvas (right, top margins).")]
+    private Vector2 skipMargin = new Vector2(40f, 36f);
+    [SerializeField] private Vector2 skipSize = new Vector2(200f, 72f);
 
     private Scene gameplayScene;
     private float previousTimeScale = 1f;
@@ -73,6 +79,8 @@ public sealed class PrologueSequence : MonoBehaviour
     private readonly List<int> revealedOnPage = new List<int>();
     private Vector2[] cutHomes;
     private bool locked;
+    private bool finished;
+    private RectTransform skipButton;
 
     // Spawns the intro into the given gameplay scene. Returns null (and logs) when the prefab is missing,
     // so a broken intro never blocks starting a new game.
@@ -122,6 +130,7 @@ public sealed class PrologueSequence : MonoBehaviour
         }
         if (comicGroup != null) comicGroup.alpha = 1f;
         if (rootGroup != null) rootGroup.alpha = 1f;
+        if (showSkipButton) BuildSkipButton();
     }
 
     private void Start()
@@ -324,7 +333,7 @@ public sealed class PrologueSequence : MonoBehaviour
         if (Time.unscaledTime < nextInputTime) return false;
         Mouse mouse = Mouse.current;
         Keyboard keyboard = Keyboard.current;
-        bool pressed = (mouse != null && mouse.leftButton.wasPressedThisFrame) ||
+        bool pressed = (mouse != null && mouse.leftButton.wasPressedThisFrame && !PointerOnSkipButton(mouse)) ||
                        (keyboard != null && (keyboard.spaceKey.wasPressedThisFrame ||
                                              keyboard.enterKey.wasPressedThisFrame ||
                                              keyboard.numpadEnterKey.wasPressedThisFrame));
@@ -384,8 +393,73 @@ public sealed class PrologueSequence : MonoBehaviour
         if (Time.timeScale == 0f) Time.timeScale = previousTimeScale;
     }
 
+    // "건너뛰기": ends the comic and the monologue at once, from any cut or line. It runs the same Finish as
+    // watching to the end (unlock → Q01 announcement → Finished → destroy), so both leave the same game state.
+    // A confirmation dialog, if one is wanted later, goes in OnSkipClicked before calling Skip.
+    public void Skip()
+    {
+        if (finished) return;
+        StopAllCoroutines(); // Run, typing and cut tweens: nothing advances after this.
+        animations.Clear();
+        Finish();
+    }
+
+    private void OnSkipClicked() => Skip();
+
+    // Top-right of the canvas (not the 1920x1080 stage), so it stays in the visible corner on any aspect.
+    // Uses the dialogue box panel and font already in this prefab; no new art.
+    private void BuildSkipButton()
+    {
+        var go = new GameObject("SkipButton", typeof(RectTransform), typeof(Image), typeof(Button));
+        skipButton = (RectTransform)go.transform;
+        skipButton.SetParent(canvas != null ? canvas.transform : transform, false);
+        skipButton.SetAsLastSibling();
+        skipButton.anchorMin = skipButton.anchorMax = skipButton.pivot = new Vector2(1f, 1f);
+        skipButton.anchoredPosition = new Vector2(-skipMargin.x, -skipMargin.y);
+        skipButton.sizeDelta = skipSize;
+
+        var image = go.GetComponent<Image>();
+        Image box = dialogueGroup != null ? dialogueGroup.transform.Find("Stage/Box")?.GetComponent<Image>() : null;
+        image.sprite = box != null ? box.sprite : null;
+        image.type = image.sprite != null && image.sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+        // The box border (~55 px each side) is drawn at half size so the corners fit a 72 px tall button.
+        if (image.type == Image.Type.Sliced) image.pixelsPerUnitMultiplier = 2f;
+        image.color = image.sprite != null ? Color.white : new Color(0.98f, 0.95f, 0.88f, 0.95f);
+        image.raycastTarget = true;
+
+        var button = go.GetComponent<Button>();
+        button.targetGraphic = image;
+        button.navigation = new Navigation { mode = Navigation.Mode.None }; // Space/Enter keep advancing the intro.
+        button.onClick.AddListener(OnSkipClicked);
+
+        var labelGo = new GameObject("Label", typeof(RectTransform));
+        labelGo.transform.SetParent(skipButton, false);
+        var rect = (RectTransform)labelGo.transform;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        var label = labelGo.AddComponent<TextMeshProUGUI>();
+        if (dialogueText != null)
+        {
+            label.font = dialogueText.font;
+            label.color = dialogueText.color;
+        }
+        label.text = skipLabel;
+        label.fontSize = 34f;
+        label.alignment = TextAlignmentOptions.Center;
+        label.raycastTarget = false;
+    }
+
+    // A press on the skip button belongs to the button, never to "next cut / next line".
+    private bool PointerOnSkipButton(Mouse mouse) =>
+        skipButton != null && skipButton.gameObject.activeInHierarchy &&
+        RectTransformUtility.RectangleContainsScreenPoint(skipButton, mouse.position.ReadValue(), null);
+
     private void Finish()
     {
+        if (finished) return;
+        finished = true;
+        if (skipButton != null) skipButton.gameObject.SetActive(false);
         Unlock();
         AnnounceCurrentQuest();
         if (current == this) current = null;
@@ -402,7 +476,7 @@ public sealed class PrologueSequence : MonoBehaviour
         QuestLog.Entry main = log != null ? log.CurrentMain : null;
         if (main == null) return;
         AudioManager.Play(GameSfx.QuestStart);
-        PlayerFeedback.Notify($"새 퀘스트: {main.Definition.Title}");
+        PlayerFeedback.Toast($"새 퀘스트: {main.Definition.Title}");
     }
 
     private void DisableAll<T>() where T : Behaviour

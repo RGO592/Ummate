@@ -56,6 +56,8 @@ public sealed class CollapsibleMissionUI : MonoBehaviour
         Transform list = panel.transform.Find("Mission List");
         Transform checks = panel.transform.Find("Checkbox");
         if (list == null || checks == null) return;
+        DesignerGameplayHud.ReinforcePanel(header);
+        DesignerGameplayHud.ReinforcePanel(panel.transform);
         rows = new TMP_Text[list.childCount];
         checkboxes = new Transform[rows.Length];
         rowPositions = new Vector2[rows.Length];
@@ -75,7 +77,7 @@ public sealed class CollapsibleMissionUI : MonoBehaviour
             rowPositions[i] = rect.anchoredPosition;
             checkPositions[i] = ((RectTransform)checkboxes[i]).anchoredPosition;
             checkScales[i] = checkboxes[i].localScale;
-            Fit(rows[i], 24f, rows[i].fontSize);
+            Fit(rows[i], 30f, 40f);
         }
         Fit(title, 30f, title.fontSize);
         if (closeButton != null)

@@ -56,8 +56,11 @@ public sealed class DesignerInventoryPopup : MonoBehaviour
         quantityValue = detail.Find("StockQuantity_Value").GetComponent<TMP_Text>();
         description = detail.Find("ItemDescription").GetComponent<TMP_Text>();
         detailIcon = detail.Find("item/icon").GetComponent<Image>();
+        detailIcon.rectTransform.localScale = Vector3.one;
+        detailIcon.rectTransform.anchoredPosition = Vector2.zero;
         detail.Find("Rating").gameObject.SetActive(false); // The inventory has no item-quality field.
-        FitText(itemName, 300f, 70f);
+        FitText(itemName, 268f, 70f);
+        itemName.rectTransform.anchoredPosition = new Vector2(75f, itemName.rectTransform.anchoredPosition.y);
         // Expand the sample's single-line description within the existing description panel.
         FitText(description, 520f, 220f);
         description.rectTransform.anchoredPosition = new Vector2(-5f, 35f);
@@ -220,8 +223,21 @@ public sealed class DesignerInventoryPopup : MonoBehaviour
 
     private void SelectItem(int index)
     {
-        selected = grid[index].item;
         inspectingSlot = false;
+        selected = grid[index].item;
+        // Keep owned tools outside the nine preset slots accessible in the spare 0 slot.
+        if (selected && quickbar)
+        {
+            int spare = PlayerQuickbar.SlotCount - 1;
+            bool preset = false;
+            for (int i = 0; i < spare; i++)
+                if (quickbar.GetSlotItem(i) == selected) { preset = true; break; }
+            if (!preset)
+            {
+                quickbar.AssignSlot(spare, selected);
+                quickbar.SelectSlot(spare);
+            }
+        }
         Refresh();
     }
 

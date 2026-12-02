@@ -73,7 +73,7 @@ public sealed class HabitatTracker : MonoBehaviour
                     lastDiscoveryFrame = Time.frameCount;
                     Debug.Log($"생태계 최초 발견: {found.Id} {found.DisplayName}", this);
                     QuestEvents.Raise(QuestEventType.HabitatCompleted, null, found.Id);
-                    PlayerFeedback.Notify($"{found.DisplayName} 생태계를 발견했습니다.");
+                    PlayerFeedback.Toast($"{found.DisplayName} 생태계를 발견했습니다.");
                 }
             }
         }

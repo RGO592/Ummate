@@ -274,7 +274,7 @@ public sealed class GameSaveSystem : MonoBehaviour
     private void AutoSave()
     {
         TryAutoSave();
-        if (CurrentDay == 2) PlayerFeedback.Notify(SaveTip);
+        if (CurrentDay == 2) PlayerFeedback.Toast(SaveTip);
     }
 
     private void Report(string message, bool warning = false)

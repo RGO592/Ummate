@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Binds the ten authored cells, retaining their frame, key badge and item-specific icon bounds.
+// Binds the ten authored cells, retaining their frame and key badge with consistent bounds for assigned items.
 internal sealed class DesignerQuickbar
 {
     private sealed class Cell
@@ -64,6 +64,12 @@ internal sealed class DesignerQuickbar
             button.transition = Selectable.Transition.None;
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             button.onClick.AddListener(() => hud.SelectSlot(index));
+            // Any inventory item can occupy any slot, even one authored with a small sample icon.
+            RectTransform iconRect = cell.icon.rectTransform;
+            iconRect.anchorMin = iconRect.anchorMax = iconRect.pivot = Vector2.one * 0.5f;
+            iconRect.sizeDelta = new Vector2(53f, 53f);
+            iconRect.anchoredPosition = new Vector2(0f, 2f);
+            iconRect.localScale = Vector3.one;
             cell.key.text = ((i + 1) % 10).ToString();
         }
         return true;
@@ -106,7 +112,7 @@ internal sealed class DesignerQuickbar
             if (cell.itemName)
             {
                 cell.itemName.gameObject.SetActive(item && !sprite);
-                cell.itemName.text = item && !sprite ? item.DisplayName : "";
+                cell.itemName.text = item && !sprite ? item.DisplayName.Replace(' ', '\n') : "";
             }
         }
     }

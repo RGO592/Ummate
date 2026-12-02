@@ -350,7 +350,7 @@ public sealed class PauseMenu : MonoBehaviour
             return;
         }
         Close();
-        PlayerFeedback.Notify($"{GameSaveSystem.GetSlotName(slot)} · {system.CurrentDay}일차 저장 데이터를 불러왔습니다.");
+        PlayerFeedback.Toast($"{GameSaveSystem.GetSlotName(slot)} · {system.CurrentDay}일차 저장 데이터를 불러왔습니다.");
     }
 
     private void OnMainMenuClicked() =>

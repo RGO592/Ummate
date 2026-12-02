@@ -11,8 +11,6 @@ public sealed class SpiritCommonHUD : MonoBehaviour
     [SerializeField, TextArea] private string moveTip = "배치된 환경물을 드래그해 다른 빈 칸으로 옮길 수 있습니다.";
     [SerializeField, TextArea] private string removeTip = "제거할 환경물을 선택하세요.";
     [SerializeField, Min(1)] private float charactersPerSecond = 35f;
-    [SerializeField] private float mainTextOffset = -7f;
-    [SerializeField] private float developerMainTextOffset = 1f;
 
     private DesignerGuideView view;
     private QuestLog quests;
@@ -119,11 +117,9 @@ public sealed class SpiritCommonHUD : MonoBehaviour
     {
         if (!view?.MainArea) return;
         bool freePlacement = EcoDevMode.FreePlacement;
-        Vector2 position = view.MainPosition;
-        if (freePlacement) position.y += developerMainTextOffset - mainTextOffset;
-        view.MainArea.anchoredPosition = position;
+        view.MainArea.anchoredPosition = view.MainPosition;
         view.SubArea.gameObject.SetActive(freePlacement);
         view.SubText.gameObject.SetActive(freePlacement);
-        view.SubText.text = "개발용: 환경물 무료·즉시 배치 · 기운 소비 없음";
+        view.SubText.text = "개발용: 환경물 무료·즉시 배치\n기운 소비 없음";
     }
 }

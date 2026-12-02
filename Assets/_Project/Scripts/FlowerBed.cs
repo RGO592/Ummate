@@ -108,6 +108,7 @@ public sealed class FlowerBed : Interactable
                     if (!PlayerEnergy.CheckAction(energy, EnergyAction.WaterFlower)) return;
                     SetState(BedState.Watered);
                     PlayerEnergy.SpendAction(energy, EnergyAction.WaterFlower);
+                    PlayerMovement.Of(interactor)?.PlayWater(this);
                     AudioManager.Play(GameSfx.WaterFlower);
                     Report("꽃에 물을 주었습니다.");
                     QuestEvents.Raise(QuestEventType.FlowerWatered, flower);
@@ -127,8 +128,9 @@ public sealed class FlowerBed : Interactable
                     SetState(BedState.Empty);
                     inventory.AddItem(flower, harvestAmount);
                     PlayerEnergy.SpendAction(energy, EnergyAction.HarvestFlower);
+                    PlayerMovement.Of(interactor)?.PlayHarvest(this);
                     AudioManager.Play(GameSfx.HarvestFlower);
-                    Report($"꽃 {harvestAmount}개를 획득했습니다.");
+                    Report($"꽃 {harvestAmount}개를 획득했습니다.", toast: true);
                     QuestEvents.Raise(QuestEventType.FlowerHarvested, flower);
                     return;
             }
@@ -150,10 +152,12 @@ public sealed class FlowerBed : Interactable
         RefreshAppearance();
     }
 
-    private void Report(string message)
+    // Items received go to the bottom-right toast; action results stay next to the interaction prompt.
+    private void Report(string message, bool toast = false)
     {
         Debug.Log($"{name}: {message}", this);
-        PlayerFeedback.Notify(message);
+        if (toast) PlayerFeedback.Toast(message);
+        else PlayerFeedback.Notify(message);
     }
 
     // Temporary tint only; never edits the shared material.

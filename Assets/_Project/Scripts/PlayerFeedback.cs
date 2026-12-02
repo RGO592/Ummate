@@ -6,10 +6,13 @@ using UnityEngine;
 // Any system calls PlayerFeedback.Notify; the active PlayerFeedbackUI in the current scene shows it.
 // Roles: GuideTooltip / Tip = what to do next, Interactable.GetInteractionPrompt = "[F] ..." near a target,
 // Notify = what just happened. Callers keep their own Debug.Log lines; this does not log.
+// Toast = quest progress / rewards / items received / short system notices, shown small at the bottom right so the
+// play area stays clear; Notify stays for the immediate result of what the player just did (near the prompt).
 // NotifyUntilClick = a story line that stays until the player left-clicks it away (one at a time, in order).
 public static class PlayerFeedback
 {
     public static event Action<string> Notified;
+    public static event Action<string> Toasted;
     public static event Action UntilClickChanged;
 
     // Held here, not in the view, so a line raised while no scene shows feedback (or while the
@@ -23,6 +26,7 @@ public static class PlayerFeedback
     private static void ResetListeners()
     {
         Notified = null;
+        Toasted = null;
         UntilClickChanged = null;
         untilClick.Clear();
     }
@@ -32,6 +36,13 @@ public static class PlayerFeedback
         if (string.IsNullOrWhiteSpace(message) || Notified == null) return;
         // Feedback must never break the gameplay action that reported it.
         try { Notified.Invoke(message); }
+        catch (Exception exception) { Debug.LogException(exception); }
+    }
+
+    public static void Toast(string message)
+    {
+        if (string.IsNullOrWhiteSpace(message) || Toasted == null) return;
+        try { Toasted.Invoke(message); }
         catch (Exception exception) { Debug.LogException(exception); }
     }
 

@@ -57,6 +57,7 @@ public sealed class ChoppableTree : Interactable
                 completedHits = nextHits;
                 PlayerEnergy.SpendAction(energy, EnergyAction.ChopHit);
                 AudioManager.Play(GameSfx.AxeHit);
+                PlayerMovement.Of(interactor)?.PlayChop(this);
                 Debug.Log($"나무를 베는 중... {RemainingHits}", this);
                 PlayerFeedback.Notify($"나무를 베는 중... {RemainingHits}");
                 onHit?.Invoke();
@@ -84,11 +85,12 @@ public sealed class ChoppableTree : Interactable
                 return;
             }
             PlayerEnergy.SpendAction(energy, EnergyAction.ChopHit);
+            PlayerMovement.Of(interactor)?.PlayChop(this);
             // Last hit: the axe, then the tree going down.
             AudioManager.Play(GameSfx.AxeHit);
             AudioManager.Play(GameSfx.TreeFall, AudioManager.Instance != null ? AudioManager.Instance.Library.treeFallDelay : 0f);
             Debug.Log($"목재 {amount}개를 획득했습니다. (보유 목재: {inventory.GetQuantity(woodItem)}개)", this);
-            PlayerFeedback.Notify($"목재 {amount}개를 획득했습니다.");
+            PlayerFeedback.Toast($"목재 {amount}개를 획득했습니다.");
             QuestEvents.Raise(QuestEventType.TreeChopped, woodItem);
             onHit?.Invoke();
             onChopped?.Invoke();

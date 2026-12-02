@@ -48,6 +48,7 @@ public sealed class DesignerGameplayHud : MonoBehaviour
         cells = new DesignerQuickbar(this, guide.MainText);
         if (!cells.Bind(transform.Find("Panel"))) return false;
 
+        ReinforcePanel(guide.Panel);
         fallbackIcons = icons;
         designerIcons = Resources.Load<QuickbarIconSet>("DesignerItemIcons");
         movement = GameplayUI.Local<PlayerMovement>(scene);
@@ -68,9 +69,17 @@ public sealed class DesignerGameplayHud : MonoBehaviour
         number.offsetMax = new Vector2(-8f, 0);
         energyText.margin = Vector4.zero;
         energyText.alignment = TextAlignmentOptions.Center;
-        // A dark outline keeps the white digits readable across both the light fill and dark empty track.
-        energyText.outlineColor = new Color32(60, 45, 45, 255);
-        energyText.outlineWidth = 0.18f;
+        // Give the digits the same dark surface over both filled and empty sections.
+        var plate = new GameObject("EnergyNumberBackground", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        plate.rectTransform.SetParent(number.parent, false);
+        plate.rectTransform.SetSiblingIndex(number.GetSiblingIndex());
+        plate.rectTransform.sizeDelta = new Vector2(73f, 19f);
+        plate.sprite = emptyGauge.sprite;
+        plate.color = new Color32(25, 18, 22, 255);
+        plate.raycastTarget = false;
+        energyText.color = Color.white;
+        energyText.fontSize = 18f;
+        energyText.fontStyle |= FontStyles.Bold;
         PinCorner(transform.Find("ProfilePanel") as RectTransform, Vector2.up);
         PinCorner(transform.Find("CurrencyPanel") as RectTransform, Vector2.one);
         // The game has no character-level system. Keep the illustrated profile without its sample badge.
@@ -97,6 +106,15 @@ public sealed class DesignerGameplayHud : MonoBehaviour
     }
 
     private T Find<T>(string path) where T : Component => transform.Find(path)?.GetComponent<T>();
+
+    // Keep the authored silhouette, including its rounded transparent corners.
+    // A second shaded pass under the panel keeps bright terrain from washing out the labels.
+    internal static void ReinforcePanel(Transform panel)
+    {
+        var shadow = panel.gameObject.AddComponent<Shadow>();
+        shadow.effectDistance = Vector2.zero;
+        shadow.effectColor = new Color32(32, 23, 18, 230);
+    }
 
     private static void PinCorner(RectTransform panel, Vector2 anchor)
     {

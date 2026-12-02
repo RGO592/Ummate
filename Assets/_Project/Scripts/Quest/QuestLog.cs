@@ -272,7 +272,7 @@ public sealed class QuestLog : MonoBehaviour
                 entry.Progress[i] = Mathf.Min(entry.GetRequired(i), entry.Progress[i] + 1);
                 changed = true;
                 if (entry.IsObjectiveDone(i))
-                    PlayerFeedback.Notify($"퀘스트 목표 완료: {objective.description} {entry.Progress[i]} / {entry.GetRequired(i)}");
+                    PlayerFeedback.Toast($"퀘스트 목표 완료: {objective.description} {entry.Progress[i]} / {entry.GetRequired(i)}");
             }
             if (entry.AllObjectivesDone)
             {
@@ -296,7 +296,7 @@ public sealed class QuestLog : MonoBehaviour
             Debug.LogWarning($"{quest.Id} 골드 보상을 지급하지 못했습니다(골드 한도).", this);
         Debug.Log($"퀘스트 완료: {quest.Id} {quest.Title}", this);
         AudioManager.Play(GameSfx.QuestComplete);
-        PlayerFeedback.Notify($"퀘스트 완료: {quest.Title}");
+        PlayerFeedback.Toast($"퀘스트 완료: {quest.Title}");
     }
 
     private void ActivateEligible(bool grant, bool announce)
@@ -314,9 +314,9 @@ public sealed class QuestLog : MonoBehaviour
                 Debug.Log($"새 퀘스트: {entry.Definition.Id} {entry.Definition.Title}", this);
                 // Waits for a completion jingle played just before (AudioLibrary.questStartAfterCompleteDelay).
                 AudioManager.Play(GameSfx.QuestStart);
-                PlayerFeedback.Notify($"새 퀘스트: {entry.Definition.Title}");
+                PlayerFeedback.Toast($"새 퀘스트: {entry.Definition.Title}");
                 if (entry.Definition.StartMessageUntilClick) PlayerFeedback.NotifyUntilClick(entry.Definition.StartMessage);
-                else PlayerFeedback.Notify(entry.Definition.StartMessage);
+                else PlayerFeedback.Toast(entry.Definition.StartMessage);
             }
             if (grant) GrantItems(entry.Definition.StartItems, entry.Definition);
         }
@@ -417,7 +417,7 @@ public sealed class QuestLog : MonoBehaviour
         {
             if (grant == null || grant.item == null || grant.quantity <= 0) continue;
             if (inventory != null && inventory.AddItem(grant.item, grant.quantity))
-                PlayerFeedback.Notify($"{grant.item.DisplayName} {grant.quantity}개를 받았습니다.");
+                PlayerFeedback.Toast($"{grant.item.DisplayName} {grant.quantity}개를 받았습니다.");
             else Debug.LogWarning($"{quest.Id}: {grant.item.DisplayName} {grant.quantity}개를 지급하지 못했습니다.", this);
         }
     }

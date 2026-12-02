@@ -129,6 +129,7 @@ public sealed class FarmPlot : Interactable
                 RefreshAppearance();
                 Log($"수확 완료: {harvestedName} 3개 + {harvestedName} 씨앗 1개. 빈 밭으로 돌아갑니다.");
                 PlayerEnergy.SpendAction(energy, EnergyAction.HarvestCrop);
+                PlayerMovement.Of(interactor)?.PlayHarvest(this);
                 AudioManager.Play(GameSfx.HarvestCrop);
                 QuestEvents.Raise(QuestEventType.CropHarvested, produce);
                 return;
@@ -185,7 +186,7 @@ public sealed class FarmPlot : Interactable
                 Log($"{CropName} 파종 완료: 씨앗 1개 소비. 성장에 물 준 날 {RequiredGrowthDays}일이 필요합니다.");
                 PlayerEnergy.SpendAction(energy, EnergyAction.PlantCrop);
                 AudioManager.Play(GameSfx.PlantSeed);
-                if (interactor.TryGetComponent(out PlayerMovement player)) player.PlayPlantSeed();
+                PlayerMovement.Of(interactor)?.PlayPlantSeed(this);
                 QuestEvents.Raise(QuestEventType.CropPlanted, Produce);
                 return;
             }
@@ -210,6 +211,7 @@ public sealed class FarmPlot : Interactable
             RefreshAppearance();
             Log($"{wateredDay}일차 물 주기 완료. 취침하면 {CropName} 성장량이 1 증가합니다.");
             PlayerEnergy.SpendAction(energy, EnergyAction.WaterCrop);
+            PlayerMovement.Of(interactor)?.PlayWater(this);
             AudioManager.Play(GameSfx.WaterCrop);
             QuestEvents.Raise(QuestEventType.CropWatered, Produce);
         }

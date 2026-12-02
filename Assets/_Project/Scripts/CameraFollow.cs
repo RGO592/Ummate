@@ -122,7 +122,12 @@ public sealed class CameraFollow : MonoBehaviour
         }
         pointerData.position = mouse.position.ReadValue();
         events.RaycastAll(pointerData, pointerHits);
-        return pointerHits.Count == 0;
+        // HUD elements and modal popups (their full-screen input blockers) still take the wheel. The transparent
+        // until-click story-line blocker does not: it exists only to keep left clicks off the world, and while it
+        // was up the wheel and right-drag were silently ignored.
+        foreach (RaycastResult hit in pointerHits)
+            if (!PlayerFeedbackUI.IsUntilClickBlocker(hit.gameObject)) return false;
+        return true;
     }
 
     private void LateUpdate()

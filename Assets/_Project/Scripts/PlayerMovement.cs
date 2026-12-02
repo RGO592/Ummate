@@ -25,6 +25,15 @@ public sealed class PlayerMovement : MonoBehaviour
     private static readonly int MovingParameter = Animator.StringToHash("Moving");
     private static readonly int WalkSpeedParameter = Animator.StringToHash("WalkSpeed");
     private static readonly int SeedParameter = Animator.StringToHash("Seed");
+    private static readonly int WaterParameter = Animator.StringToHash("Water");
+    private static readonly int HarvestParameter = Animator.StringToHash("Harvest");
+    private static readonly int ChopParameter = Animator.StringToHash("Chop");
+    // Hand props (Resources/PlayerProps, built by PlayerActionAnimationBuilder) shown only while their action plays.
+    private const string WateringCanProp = "PlayerProps/WateringCan", AxeProp = "PlayerProps/Axe";
+    private GameObject wateringCan, axe, activeProp;
+    // While an action plays the player stands still (input ignored, no turning), then walks/idles again.
+    private float actionUntil;
+    public bool IsActing => Time.time < actionUntil;
     // v2.1_walk spans frames 0..47 at 24 fps and contains one left/right stride.
     private const float SourceWalkStepSeconds = 47f / (24f * 2f);
     private readonly FootstepTimer footsteps = new FootstepTimer();
@@ -41,16 +50,49 @@ public sealed class PlayerMovement : MonoBehaviour
             visualAnimator.applyRootMotion = false;
             if (visualAvatar != null) visualAnimator.avatar = visualAvatar;
             visualAnimator.runtimeAnimatorController = visualController;
+            Transform hand = FindDeep(model.transform, "hand.R");
+            wateringCan = AttachProp(hand, WateringCanProp);
+            axe = AttachProp(hand, AxeProp);
         }
+    }
+
+    private static GameObject AttachProp(Transform hand, string resource)
+    {
+        GameObject prefab = hand != null ? Resources.Load<GameObject>(resource) : null;
+        if (prefab == null) return null;
+        GameObject prop = Instantiate(prefab, hand, false);
+        prop.name = prefab.name;
+        prop.SetActive(false);
+        return prop;
+    }
+
+    private static Transform FindDeep(Transform root, string name)
+    {
+        if (root.name == name) return root;
+        foreach (Transform child in root)
+        {
+            Transform found = FindDeep(child, name);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private void Update()
     {
+        if (activeProp != null && !IsActing) ShowProp(null); // Prop only for the length of its action.
         Keyboard keyboard = Keyboard.current;
         moveInput = Vector2.zero;
         runHeld = false;
         if (keyboard == null || !Application.isFocused || SceneTransitionService.IsTraveling)
         {
+            footsteps.Stop();
+            UpdateLocomotion(false);
+            return;
+        }
+
+        if (IsActing)
+        {
+            // Hold still for the length of the action; held keys resume walking as soon as it ends.
             footsteps.Stop();
             UpdateLocomotion(false);
             return;
@@ -72,7 +114,16 @@ public sealed class PlayerMovement : MonoBehaviour
     {
         footsteps.Stop();
         UpdateLocomotion(false);
-        if (AnimatorReady) visualAnimator.ResetTrigger(SeedParameter);
+        moveInput = Vector2.zero;
+        actionUntil = 0f;
+        ShowProp(null);
+        if (AnimatorReady)
+        {
+            visualAnimator.ResetTrigger(SeedParameter);
+            visualAnimator.ResetTrigger(WaterParameter);
+            visualAnimator.ResetTrigger(HarvestParameter);
+            visualAnimator.ResetTrigger(ChopParameter);
+        }
     }
 
     private bool AnimatorReady => visualAnimator != null && visualAnimator.isActiveAndEnabled &&
@@ -93,9 +144,54 @@ public sealed class PlayerMovement : MonoBehaviour
         visualAnimator.SetFloat(WalkSpeedParameter, SourceWalkStepSeconds * speedRatio / Mathf.Max(0.05f, stepInterval));
     }
 
-    public void PlayPlantSeed()
+    // Called by the interactables only after an action succeeded (and its energy was spent); a failed
+    // action never reaches these. The optional target turns the player toward the plot / bed / tree.
+    public void PlayPlantSeed(Component target = null) => PlayAction(SeedParameter, "Seed", null, target);
+    public void PlayWater(Component target = null) => PlayAction(WaterParameter, "Water", wateringCan, target);
+    public void PlayHarvest(Component target = null) => PlayAction(HarvestParameter, "Harvest", null, target);
+    public void PlayChop(Component target = null) => PlayAction(ChopParameter, "Chop", axe, target);
+
+    // The interactor passed to Interactable.Interact is the player root, which carries this component.
+    public static PlayerMovement Of(GameObject interactor) =>
+        interactor != null && interactor.TryGetComponent(out PlayerMovement movement) ? movement : null;
+
+    private void PlayAction(int trigger, string clipName, GameObject prop, Component target)
     {
-        if (isActiveAndEnabled && AnimatorReady) visualAnimator.SetTrigger(SeedParameter);
+        if (!isActiveAndEnabled || !AnimatorReady) return;
+        visualAnimator.ResetTrigger(SeedParameter);
+        visualAnimator.ResetTrigger(WaterParameter);
+        visualAnimator.ResetTrigger(HarvestParameter);
+        visualAnimator.ResetTrigger(ChopParameter);
+        visualAnimator.SetTrigger(trigger);
+        // Stand still until the action state hands back to locomotion (its exit time), not a fixed guess.
+        actionUntil = Time.time + ActionSeconds(clipName);
+        moveInput = Vector2.zero;
+        runHeld = false;
+        Vector3 velocity = body.linearVelocity;
+        body.linearVelocity = new Vector3(0f, velocity.y, 0f);
+        ShowProp(prop);
+        if (target != null && visual != null)
+        {
+            Vector3 toTarget = Vector3.ProjectOnPlane(target.transform.position - transform.position, Vector3.up);
+            if (toTarget.sqrMagnitude > 0.0001f)
+                visual.rotation = Quaternion.LookRotation(toTarget, Vector3.up) * Quaternion.Euler(0f, modelFacingOffset, 0f);
+        }
+    }
+
+    // Matches the controller's exit time (0.92 of the clip) so walking resumes as the action blends out.
+    private float ActionSeconds(string clipName)
+    {
+        foreach (AnimationClip clip in visualAnimator.runtimeAnimatorController.animationClips)
+            if (clip != null && clip.name == clipName) return clip.length * 0.92f;
+        return 1.2f;
+    }
+
+    private void ShowProp(GameObject prop)
+    {
+        if (activeProp == prop) return;
+        if (activeProp != null) activeProp.SetActive(false);
+        activeProp = prop;
+        if (activeProp != null) activeProp.SetActive(true);
     }
 
     private void FixedUpdate()
