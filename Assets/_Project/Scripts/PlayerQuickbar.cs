@@ -43,12 +43,24 @@ public sealed class PlayerQuickbar : MonoBehaviour
             else if (keyboard.digit9Key.wasPressedThisFrame) numberSlot = 8;
             else if (keyboard.digit0Key.wasPressedThisFrame) numberSlot = 9;
         }
-        // Slots: number keys here, or a left click on the quickbar slot (InventoryTestUI). The mouse wheel zooms the
+        // Slots: number keys here, or a left click on the quickbar. The mouse wheel zooms the
         // camera instead (CameraFollow; the build modes zoom their own cameras).
         if (numberSlot >= 0) SelectSlot(numberSlot);
         // E uses the selected item (recovery potion). This component is in the modal / build-mode input lock lists,
         // so E does nothing while the trading post, build mode or sleep has input paused.
         if (keyboard != null && keyboard.eKey.wasPressedThisFrame) TryUseSelected(notifyIfNotUsable: true);
+    }
+
+    // The village HUD invokes these test inputs while the quickbar is unlocked.
+    internal string ReadInventoryTestKeys(PlayerInventory targetInventory)
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (!Application.isFocused || keyboard == null || targetInventory == null) return null;
+        if (keyboard.tKey.wasPressedThisFrame)
+            return TryConsumeSelected() ? "1개 차감 (테스트용)" : "차감 불가: 빈 슬롯 또는 재고 없음";
+        if (keyboard.yKey.wasPressedThisFrame)
+            return targetInventory.AddItem(SelectedItem) ? "1개 추가 (테스트용)" : "추가 불가: 빈 슬롯 또는 수량 한도";
+        return null;
     }
 
     // Uses the selected item through ItemUseService. Non-usable items (seeds, tools) do nothing.

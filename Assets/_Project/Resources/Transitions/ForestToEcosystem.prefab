@@ -57,6 +57,10 @@ MonoBehaviour:
   - {fileID: 21300000, guid: b20dd339f31543259250545b9fce1cb4, type: 3}
   - {fileID: 21300000, guid: 60a1248c4eee4603bbb2023f3ec2acdd, type: 3}
   frameDuration: 0.12
+  background: {fileID: 21300000, guid: 3d37513000bc453f98c61dbe11c5f740, type: 3}
+  returnBackground: {fileID: 21300000, guid: 08aa5a0df5fd464dbfb357e231389be0, type: 3}
+  frameScale: 1
+  frameOffset: {x: 0, y: 0.08}
   showLoadingOverlay: 1
   minimumDisplayTime: 2
   loadingFont: {fileID: 11400000, guid: e9189a8d4dd46714da53ecfa7131f7f7, type: 2}

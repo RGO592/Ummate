@@ -43,7 +43,7 @@ public sealed class SceneTransitionService : MonoBehaviour
         bool toVillage = source.name == "SpiritGridScene" && destinationName == "FarmLayout_WorkScene";
         bool useSequence = toForest || toVillage;
         instance.StartCoroutine(instance.Transition(source, localPlayer, destination, spawnId,
-            Mathf.Max(0f, fadeDuration), useSequence, flipHorizontal: toVillage));
+            Mathf.Max(0f, fadeDuration), useSequence, returningToVillage: toVillage));
     }
 
     // Save load, after GameSaveSystem applied the state. The active scene being the saved one only moves
@@ -181,7 +181,7 @@ public sealed class SceneTransitionService : MonoBehaviour
     }
 
     private IEnumerator Transition(Scene source, SceneSpawnPoint localPlayer, string destination,
-        string spawnId, float duration, bool useSequence, bool flipHorizontal)
+        string spawnId, float duration, bool useSequence, bool returningToVillage)
     {
         Scene target = default;
         SceneSpawnPoint.InputLock sourceLock = null, targetLock = null;
@@ -196,7 +196,7 @@ public sealed class SceneTransitionService : MonoBehaviour
             yield return Fade(1f, duration);
             if (useSequence)
             {
-                if (imageSequence != null) imageSequence.Play(flipHorizontal);
+                if (imageSequence != null) imageSequence.PlayTravel(returningToVillage);
                 // Present frame zero before starting work that may stall the main thread.
                 yield return null;
             }

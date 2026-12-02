@@ -29,24 +29,56 @@ public sealed class GuideTooltip : MonoBehaviour
     [SerializeField] private float developerMainTextOffset = 18f;
     private float nextRefresh, visibleCharacters;
     private string displayedMessage;
+    private bool expanded = true;
+    private DesignerGuideView designerView;
     public GuideStep CurrentStep { get; private set; }
     public bool DeveloperMode { get; private set; }
 
     private void Awake()
     {
-        SetExpanded(true);
+        SetExpanded(expanded);
         UpdateDeveloperView();
     }
 
     private void OnEnable()
     {
-        if (closeButton != null) closeButton.onClick.AddListener(Close);
-        if (openButton != null) openButton.onClick.AddListener(Open);
-        if (developerButton != null) developerButton.onClick.AddListener(ToggleDeveloper);
+        WireButtons();
         nextRefresh = 0;
     }
 
-    private void OnDisable()
+    private void OnDisable() => UnwireButtons();
+
+    internal void Bind(DesignerGuideView view)
+    {
+        UnwireButtons();
+        designerView = view;
+        tooltipPanel = view.Panel.gameObject;
+        mainText = view.MainText;
+        subText = view.SubText;
+        mainTextArea = view.MainArea;
+        subTextArea = view.SubArea;
+        closeButton = view.Close;
+        openButton = view.Reopen;
+        developerButton = view.Developer;
+        developerLabel = view.DeveloperLabel;
+        if (isActiveAndEnabled) WireButtons();
+        SetExpanded(expanded);
+        UpdateDeveloperView();
+        mainText.text = displayedMessage ?? "";
+        mainText.maxVisibleCharacters = Mathf.FloorToInt(visibleCharacters);
+        RefreshGuide();
+    }
+
+    private void WireButtons()
+    {
+        // Binding can precede OnEnable during additive scene initialization.
+        UnwireButtons();
+        if (closeButton != null) closeButton.onClick.AddListener(Close);
+        if (openButton != null) openButton.onClick.AddListener(Open);
+        if (developerButton != null) developerButton.onClick.AddListener(ToggleDeveloper);
+    }
+
+    private void UnwireButtons()
     {
         if (closeButton != null) closeButton.onClick.RemoveListener(Close);
         if (openButton != null) openButton.onClick.RemoveListener(Open);
@@ -140,8 +172,9 @@ public sealed class GuideTooltip : MonoBehaviour
 
     public void Close() => SetExpanded(false);
     public void Open() { RefreshGuide(); SetExpanded(true); }
-    private void SetExpanded(bool expanded)
+    private void SetExpanded(bool value)
     {
+        expanded = value;
         if (tooltipPanel != null) tooltipPanel.SetActive(expanded);
         if (openButton != null) openButton.gameObject.SetActive(!expanded);
     }
@@ -149,7 +182,11 @@ public sealed class GuideTooltip : MonoBehaviour
     private void UpdateDeveloperView()
     {
         if (mainTextArea != null)
-            mainTextArea.anchoredPosition = new Vector2(0f, DeveloperMode ? developerMainTextOffset : mainTextOffset);
+        {
+            Vector2 origin = designerView != null ? designerView.MainPosition : new Vector2(0f, mainTextOffset);
+            if (DeveloperMode) origin.y += developerMainTextOffset - mainTextOffset;
+            mainTextArea.anchoredPosition = origin;
+        }
         if (subTextArea != null) subTextArea.gameObject.SetActive(DeveloperMode);
         if (subText != null)
         {

@@ -16,10 +16,6 @@ public static class EnergySetupTool
     {
         "Assets/_Project/Scenes/FarmLayout_WorkScene.unity",
     };
-    private const string SpiritScene = "Assets/_Project/Scenes/SpiritGridScene.unity";
-    // SpiritGridScene: above the build-mode slot bar (y 16–184), same right margin.
-    private static readonly Vector2 SpiritHudOffset = new Vector2(20f, 192f);
-    private static readonly Vector2 VillageHudOffset = new Vector2(20f, 20f);
 
     [MenuItem("Tools/Susupjung/Energy Setup (씬 연결)")]
     public static void RunFromMenu()
@@ -48,7 +44,6 @@ public static class EnergySetupTool
 
         bool ok = true;
         foreach (string path in VillageScenes) ok &= SetupVillage(path, potion);
-        ok &= SetupSpirit();
         AssetDatabase.SaveAssets();
         Debug.Log(ok ? "[EnergySetup] 완료" : "[EnergySetup] 일부 실패 — 위 로그를 확인하세요.");
         return ok;
@@ -141,39 +136,10 @@ public static class EnergySetupTool
             ReportInputLock(label, trading, "inputComponents");
         }
 
-        // 5. Energy HUD.
-        EnsureHud(scene, VillageHudOffset);
-
         EditorSceneManager.MarkSceneDirty(scene);
         bool saved = EditorSceneManager.SaveScene(scene);
         Debug.Log($"[EnergySetup] {label}: 저장 {(saved ? "완료" : "실패")}");
         return saved;
-    }
-
-    private static bool SetupSpirit()
-    {
-        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(SpiritScene) == null) return true;
-        Scene scene = EditorSceneManager.OpenScene(SpiritScene, OpenSceneMode.Single);
-        EnsureHud(scene, SpiritHudOffset);
-        EditorSceneManager.MarkSceneDirty(scene);
-        bool saved = EditorSceneManager.SaveScene(scene);
-        Debug.Log($"[EnergySetup] {scene.name}: 저장 {(saved ? "완료" : "실패")}");
-        return saved;
-    }
-
-    private static void EnsureHud(Scene scene, Vector2 offset)
-    {
-        if (Find<EnergyHUD>(scene).Any()) { Debug.Log($"[EnergySetup] {scene.name}: EnergyHUD 이미 있음"); return; }
-        var go = new GameObject("EnergyHUD");
-        SceneManager.MoveGameObjectToScene(go, scene);
-        EnergyHUD hud = go.AddComponent<EnergyHUD>();
-        var so = new SerializedObject(hud);
-        // Same Korean font as the scene's feedback UI.
-        PlayerFeedbackUI feedback = Find<PlayerFeedbackUI>(scene).FirstOrDefault();
-        if (feedback != null) so.FindProperty("font").objectReferenceValue = new SerializedObject(feedback).FindProperty("font").objectReferenceValue;
-        so.FindProperty("cornerOffset").vector2Value = offset;
-        so.ApplyModifiedPropertiesWithoutUndo();
-        Debug.Log($"[EnergySetup] {scene.name}: EnergyHUD 추가 (우하단 offset {offset})");
     }
 
     private static void ReportInputLock(string label, Object owner, string property)

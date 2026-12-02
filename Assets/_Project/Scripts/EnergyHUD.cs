@@ -3,10 +3,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Function-check Energy HUD (bar + "73 / 100"), bottom-right. The team will replace the presentation later.
-// Builds its own overlay canvas at runtime (same approach as PlayerFeedbackUI / TradingPostUI); one per scene.
-// Event driven: redraws only on PlayerEnergy.Changed (spend, sleep, potion, load) — never polled per frame.
-// In region scenes it shows the suspended village player's energy (PlayerEnergy.Active).
+// Standalone test display. The gameplay scenes show player energy on GameplayUI's profile panel.
 [DisallowMultipleComponent]
 public sealed class EnergyHUD : MonoBehaviour
 {
@@ -30,17 +27,10 @@ public sealed class EnergyHUD : MonoBehaviour
     private float lowRatio = 0.25f;
 
     private PlayerEnergy observed;
-    private bool designerShowsEnergy;
     private GameObject root;
     private RectTransform fill;
     private Image fillImage;
     private TMP_Text valueText;
-
-    public void SetDesignerPresentation(bool active)
-    {
-        designerShowsEnergy = active;
-        Refresh();
-    }
 
     private void OnEnable()
     {
@@ -59,24 +49,7 @@ public sealed class EnergyHUD : MonoBehaviour
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode) => Bind();
 
-    // Test keys (Editor / development builds only), alongside the existing F8/F9 test keys: F6 = energy 0, F7 = full.
-    // Lives here because the HUD is active in every gameplay scene; the village player is inactive during SpiritGrid visits.
-    private void Update()
-    {
-        if (!(Application.isEditor || Debug.isDebugBuild) || !Application.isFocused || observed == null) return;
-        UnityEngine.InputSystem.Keyboard keyboard = UnityEngine.InputSystem.Keyboard.current;
-        if (keyboard == null || SceneTransitionService.IsTraveling) return;
-        if (keyboard.f6Key.wasPressedThisFrame)
-        {
-            observed.DebugSetEnergy(0);
-            PlayerFeedback.Notify("테스트: 기운 0");
-        }
-        else if (keyboard.f7Key.wasPressedThisFrame)
-        {
-            observed.DebugSetEnergy(observed.MaxEnergy);
-            PlayerFeedback.Notify("테스트: 기운 가득");
-        }
-    }
+    private void Update() => PlayerEnergy.ReadDebugKeys(observed);
 
     // Rebound on every enable, so returning from another region shows the latest value at once.
     private void Bind()
@@ -98,7 +71,7 @@ public sealed class EnergyHUD : MonoBehaviour
     private void Refresh()
     {
         if (root == null) return;
-        bool show = observed != null && !designerShowsEnergy;
+        bool show = observed != null;
         if (root.activeSelf != show) root.SetActive(show);
         if (!show) return;
         int current = observed.CurrentEnergy, max = observed.MaxEnergy;

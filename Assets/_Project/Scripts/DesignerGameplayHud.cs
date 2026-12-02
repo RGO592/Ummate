@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -13,7 +12,8 @@ public sealed class DesignerGameplayHud : MonoBehaviour
     private Image gauge;
     private QuickbarIconSet designerIcons, fallbackIcons;
     private DesignerQuickbar cells;
-    private DesignerGuideView guide;
+    private SpiritCommonHUD spiritGuide;
+    private SleepTransition sleep;
     private PlayerQuickbar quickbar;
     private PlayerInventory inventory;
     private PlayerEnergy energy;
@@ -21,10 +21,6 @@ public sealed class DesignerGameplayHud : MonoBehaviour
     private PlayerWallet wallet;
     private PlayerMovement movement;
     private SpiritBuildModeController spiritBuild;
-    private EnergyHUD legacyEnergy;
-    private readonly List<GameObject> hidden = new List<GameObject>();
-    private readonly List<(CanvasGroup group, float alpha, bool raycasts)> masks =
-        new List<(CanvasGroup, float, bool)>();
     private bool ready;
 
     public static DesignerGameplayHud TryBind(Transform hud, QuickbarIconSet icons, UnityAction openMenu)
@@ -39,9 +35,6 @@ public sealed class DesignerGameplayHud : MonoBehaviour
     private bool Configure(QuickbarIconSet icons, UnityAction openMenu)
     {
         var scene = gameObject.scene;
-        var farmHud = FindOriginal<InventoryTestUI>();
-        var spiritHud = FindOriginal<SpiritCommonHUD>();
-        Transform original = spiritHud ? spiritHud.transform : farmHud ? farmHud.transform : null;
         date = Find<TMP_Text>("DayPanel_2/DayText(예시)");
         gold = Find<TMP_Text>("CurrencyPanel/QuantityText");
         gauge = Find<Image>("ProfilePanel/Image/Stamina_bar");
@@ -49,19 +42,17 @@ public sealed class DesignerGameplayHud : MonoBehaviour
         var emptyGauge = Find<Image>("ProfilePanel/Image/Stamina_bar_blank");
         var menu = Find<Button>("MenuButton");
         var dev = Find<Button>("DeveloperButton");
-        var oldDev = original ? original.Find(spiritHud ? "DevButton" : "DeveloperButton")?.GetComponent<Button>() : null;
         var tip = transform.Find("GuideTooltip");
-        var oldTip = original ? original.Find("GuideTooltip") : null;
-        if (!original || !date || !gold || !gauge || !energyText || !emptyGauge || !menu ||
-            !DesignerGuideView.CanBind(tip, oldTip, dev, oldDev)) return false;
-        cells = new DesignerQuickbar(this, tip.Find("TooltipPanel/MainTextArea/MainText").GetComponent<TMP_Text>());
+        var guide = DesignerGuideView.Find(tip, dev);
+        if (!date || !gold || !gauge || !energyText || !emptyGauge || !menu || guide == null) return false;
+        cells = new DesignerQuickbar(this, guide.MainText);
         if (!cells.Bind(transform.Find("Panel"))) return false;
 
         fallbackIcons = icons;
         designerIcons = Resources.Load<QuickbarIconSet>("DesignerItemIcons");
         movement = GameplayUI.Local<PlayerMovement>(scene);
         spiritBuild = GameplayUI.Local<SpiritBuildModeController>(scene);
-        legacyEnergy = GameplayUI.Local<EnergyHUD>(scene);
+        sleep = GameplayUI.Local<SleepTransition>(scene);
         // The supplied fill is sized to its 85/100 example. Use the empty track as the 100% frame.
         gauge.rectTransform.anchoredPosition = emptyGauge.rectTransform.anchoredPosition;
         gauge.rectTransform.sizeDelta = emptyGauge.rectTransform.sizeDelta;
@@ -84,36 +75,28 @@ public sealed class DesignerGameplayHud : MonoBehaviour
         PinCorner(transform.Find("CurrencyPanel") as RectTransform, Vector2.one);
         // The game has no character-level system. Keep the illustrated profile without its sample badge.
         transform.Find("ProfilePanel/Image (1)")?.gameObject.SetActive(false);
-        // The authored sample overlay has no sleep controller. SleepTransition owns the original.
+        // Sleep and plot status are shown by their scene controllers.
         transform.Find("SleepOverlay")?.gameObject.SetActive(false);
+        transform.Find("FarmPlotStatusPanel")?.gameObject.SetActive(false);
         menu.onClick.AddListener(openMenu);
-        guide = new DesignerGuideView(tip, oldTip, dev, oldDev);
+        var farmGuide = GameplayUI.Local<GuideTooltip>(scene);
+        spiritGuide = GameplayUI.Local<SpiritCommonHUD>(scene);
+        var forestDev = GameplayUI.Local<EcoDevToggleButton>(scene);
+        if (farmGuide) farmGuide.Bind(guide);
+        if (spiritGuide) spiritGuide.Bind(guide);
+        if (forestDev) forestDev.Bind(guide);
+        tip.gameObject.SetActive(farmGuide || spiritGuide);
+        dev.gameObject.SetActive(farmGuide || forestDev);
         // Empty space and display-only art must pass through to camera and construction input.
         foreach (Graphic graphic in GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
         foreach (Button button in GetComponentsInChildren<Button>(true))
             if (button.targetGraphic) button.targetGraphic.raycastTarget = true;
-        Hide(original.Find("DayPanel"));
-        Hide(original.Find("GoldPanel"));
-        Hide(original.Find("Panel"));
-        Hide(original.Find("SettingsButton"));
-        // Keep the real guide/developer controllers alive for gameplay and modal locks.
-        Mask(oldTip);
-        Mask(oldDev.transform);
         ready = true;
-        if (legacyEnergy) legacyEnergy.SetDesignerPresentation(true);
         if (isActiveAndEnabled) Subscribe();
         return true;
     }
 
     private T Find<T>(string path) where T : Component => transform.Find(path)?.GetComponent<T>();
-
-    private T FindOriginal<T>() where T : Component
-    {
-        foreach (GameObject root in gameObject.scene.GetRootGameObjects())
-            foreach (T component in root.GetComponentsInChildren<T>(true))
-                if (!component.transform.IsChildOf(transform)) return component;
-        return null;
-    }
 
     private static void PinCorner(RectTransform panel, Vector2 anchor)
     {
@@ -131,21 +114,6 @@ public sealed class DesignerGameplayHud : MonoBehaviour
     {
         Sprite sprite = designerIcons ? designerIcons.GetIcon(item) : null;
         return sprite ? sprite : fallbackIcons ? fallbackIcons.GetIcon(item) : null;
-    }
-
-    private void Hide(Transform node)
-    {
-        if (!node || !node.gameObject.activeSelf) return;
-        hidden.Add(node.gameObject);
-        node.gameObject.SetActive(false);
-    }
-
-    private void Mask(Transform node)
-    {
-        if (!node.TryGetComponent(out CanvasGroup group)) group = node.gameObject.AddComponent<CanvasGroup>();
-        masks.Add((group, group.alpha, group.blocksRaycasts));
-        group.alpha = 0f;
-        group.blocksRaycasts = false;
     }
 
     private void OnEnable() { if (ready) Subscribe(); }
@@ -172,6 +140,7 @@ public sealed class DesignerGameplayHud : MonoBehaviour
         energy = GameplayUI.PlayerData<PlayerEnergy>(scene);
         wallet = GameplayUI.PlayerData<PlayerWallet>(scene);
         day = GameplayUI.PlayerData<GameDay>(scene);
+        if (spiritGuide) spiritGuide.BindQuests(GameplayUI.PlayerData<QuestLog>(scene));
         if (inventory) inventory.Changed += DrawSlots;
         if (quickbar) quickbar.Changed += DrawSlots;
         if (energy) energy.Changed += DrawEnergy;
@@ -222,9 +191,11 @@ public sealed class DesignerGameplayHud : MonoBehaviour
     private void LateUpdate()
     {
         if (!ready) return;
-        guide.Refresh();
         ShowQuickbar();
         cells.AnimateSelection();
+        if (SceneManager.GetActiveScene() == gameObject.scene && (!sleep || !sleep.IsSleeping))
+            PlayerEnergy.ReadDebugKeys(energy);
+        if (!spiritBuild && CanSelect) quickbar.ReadInventoryTestKeys(inventory);
         // The village's quickbar reads its own keys. When suspended, only the active forest HUD may relay selection.
         if (!spiritBuild || !CanSelect || quickbar.isActiveAndEnabled || Keyboard.current == null) return;
         var keyboard = Keyboard.current;
@@ -243,13 +214,5 @@ public sealed class DesignerGameplayHud : MonoBehaviour
         SceneManager.activeSceneChanged -= OnActiveSceneChanged;
         PlayerEnergy.Registered -= BindData;
         UnbindData();
-    }
-
-    private void OnDestroy()
-    {
-        foreach (var state in masks)
-            if (state.group) { state.group.alpha = state.alpha; state.group.blocksRaycasts = state.raycasts; }
-        foreach (var obj in hidden) if (obj) obj.SetActive(true);
-        if (legacyEnergy) legacyEnergy.SetDesignerPresentation(false);
     }
 }

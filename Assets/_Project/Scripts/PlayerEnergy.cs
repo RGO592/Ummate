@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 // Saved as an int nowhere; order may change freely. One entry per action that costs energy.
@@ -257,7 +258,25 @@ public sealed class PlayerEnergy : MonoBehaviour
         RaiseChanged();
     }
 
-    // Test only (Play mode). Also bound to F6 / F7 by EnergyHUD in the Editor and development builds.
+    // The active scene's HUD can adjust the village player's energy even during a region visit.
+    internal static void ReadDebugKeys(PlayerEnergy energy)
+    {
+        if (!(Application.isEditor || Debug.isDebugBuild) || !Application.isFocused || !energy || SceneTransitionService.IsTraveling) return;
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null) return;
+        if (keyboard.f6Key.wasPressedThisFrame)
+        {
+            energy.DebugSetEnergy(0);
+            PlayerFeedback.Notify("테스트: 기운 0");
+        }
+        else if (keyboard.f7Key.wasPressedThisFrame)
+        {
+            energy.DebugSetEnergy(energy.MaxEnergy);
+            PlayerFeedback.Notify("테스트: 기운 가득");
+        }
+    }
+
+    // Test only (Play mode).
     [ContextMenu("테스트: 기운 0으로 (Play 중)")]
     private void DebugSetEmpty() => DebugSetEnergy(0);
 

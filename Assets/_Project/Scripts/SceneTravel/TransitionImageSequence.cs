@@ -9,13 +9,20 @@ public sealed class TransitionImageSequence : MonoBehaviour
 {
     [SerializeField] private Sprite[] frames = new Sprite[0];
     [SerializeField, Min(0.01f)] private float frameDuration = 0.12f;
+    [Header("Artwork")]
+    [SerializeField] private Sprite background;
+    [SerializeField, Tooltip("Background for the trip back to the village.")] private Sprite returnBackground;
+    [SerializeField, Min(0.01f)] private float frameScale = 1f;
+    [SerializeField, Tooltip("Offset as a fraction of the background width and height. Positive Y is up.")]
+    private Vector2 frameOffset;
     [Header("Region travel loading screen")]
     [SerializeField] private bool showLoadingOverlay;
     [SerializeField, Min(0f)] private float minimumDisplayTime = 2f;
     [SerializeField] private TMP_FontAsset loadingFont;
     [SerializeField] private string[] tips;
 
-    private Image display;
+    private Image backdrop, display;
+    private AspectRatioFitter artworkFit;
     private Coroutine playback;
     private TMP_Text tipLabel;
     private TMP_Text loadingLabel;
@@ -28,7 +35,12 @@ public sealed class TransitionImageSequence : MonoBehaviour
     public bool IsComplete => playback == null && (loadingOverlay == null || !loadingOverlay.activeSelf ||
         Time.realtimeSinceStartupAsDouble - shownAt >= minimumDisplayTime);
 
-    public void Play(bool flipHorizontal = false)
+    public void Play(bool flipHorizontal = false) => BeginPlayback(background, flipHorizontal);
+
+    public void PlayTravel(bool returningToVillage) =>
+        BeginPlayback(returningToVillage ? returnBackground : background, returningToVillage);
+
+    private void BeginPlayback(Sprite backgroundSprite, bool flipHorizontal)
     {
         Hide();
         EnsureDisplay();
@@ -38,8 +50,21 @@ public sealed class TransitionImageSequence : MonoBehaviour
             Debug.LogError("Transition sequence has missing frames; keeping the black fade.", this);
             return;
         }
-        // Mirror only the image around its centre; the labels and curtain stay unchanged.
+        if (backgroundSprite != null)
+        {
+            backdrop.sprite = backgroundSprite;
+            artworkFit.aspectRatio = backgroundSprite.rect.width / backgroundSprite.rect.height;
+            artworkFit.enabled = true;
+            backdrop.enabled = true;
+        }
+        else
+        {
+            artworkFit.enabled = false;
+            Stretch((RectTransform)artworkFit.transform);
+        }
+        // Only the walking character faces the other direction on the return trip.
         display.rectTransform.localScale = new Vector3(flipHorizontal ? -1f : 1f, 1f, 1f);
+        FitTipBelowWalker();
         display.enabled = true;
         playback = StartCoroutine(PlayFrames());
     }
@@ -88,21 +113,41 @@ public sealed class TransitionImageSequence : MonoBehaviour
         playback = null;
         if (loadingOverlay != null) loadingOverlay.SetActive(false);
         if (display != null) display.enabled = false;
+        if (backdrop != null) backdrop.enabled = false;
     }
 
     private void EnsureDisplay()
     {
         if (display != null) return;
         Stretch((RectTransform)transform);
-        GameObject child = new GameObject("SequenceFrame", typeof(RectTransform), typeof(Image));
-        child.transform.SetParent(transform, false);
-        Stretch((RectTransform)child.transform);
-        display = child.GetComponent<Image>();
+        var art = new GameObject("SequenceArtwork", typeof(RectTransform));
+        var artRect = (RectTransform)art.transform;
+        artRect.SetParent(transform, false);
+        Stretch(artRect);
+        artworkFit = art.AddComponent<AspectRatioFitter>();
+        artworkFit.enabled = false;
+        artworkFit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+
+        backdrop = CreateArtImage("SequenceBackground", artRect);
+        backdrop.raycastTarget = false;
+        display = CreateArtImage("SequenceFrame", artRect);
         display.preserveAspect = true;
-        display.raycastTarget = true;
-        display.enabled = false;
-        // The service's full-screen opaque black curtain fills any aspect-ratio bars
-        // and transparent pixels, so the underlying scene cannot show through.
+        RectTransform frame = display.rectTransform;
+        Vector2 centre = Vector2.one * 0.5f + frameOffset;
+        Vector2 halfSize = Vector2.one * (frameScale * 0.5f);
+        frame.anchorMin = centre - halfSize;
+        frame.anchorMax = centre + halfSize;
+    }
+
+    private static Image CreateArtImage(string name, RectTransform parent)
+    {
+        var child = new GameObject(name, typeof(RectTransform), typeof(Image));
+        var rect = (RectTransform)child.transform;
+        rect.SetParent(parent, false);
+        Stretch(rect);
+        var image = child.GetComponent<Image>();
+        image.enabled = false;
+        return image;
     }
 
     private TMP_Text CreateLabel(string labelName, Vector2 anchorMin, Vector2 anchorMax,
@@ -141,6 +186,26 @@ public sealed class TransitionImageSequence : MonoBehaviour
         if (step == loadingStep) return;
         loadingStep = step;
         loadingLabel.text = LoadingSteps[step];
+    }
+
+    private void OnRectTransformDimensionsChange() => FitTipBelowWalker();
+
+    private void FitTipBelowWalker()
+    {
+        if (tipLabel == null || backdrop == null || !backdrop.enabled) return;
+        Vector2 viewport = ((RectTransform)transform).rect.size;
+        if (viewport.y <= 0f) return;
+        float artHeight = Mathf.Max(viewport.y, viewport.x / artworkFit.aspectRatio);
+        // Even the lowest sole in the ten authored poses stays inside the top 90% of its frame.
+        float footHeight = viewport.y * 0.5f - artHeight * (0.4f * frameScale - frameOffset.y);
+        const float margin = 5f;
+        RectTransform panel = (RectTransform)tipLabel.transform.parent;
+        float height = Mathf.Clamp(footHeight - 2f * margin, 32f, 70f);
+        float authoredCentre = viewport.y * panel.anchorMin.y;
+        float centre = Mathf.Min(authoredCentre, footHeight - margin - height * 0.5f);
+        centre = Mathf.Max(centre, margin + height * 0.5f);
+        panel.sizeDelta = new Vector2(0f, height);
+        panel.anchoredPosition = new Vector2(0f, centre - authoredCentre);
     }
 
     private static void Stretch(RectTransform rect)

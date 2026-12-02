@@ -1,7 +1,6 @@
 using System;
 using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 public sealed class InventoryTestUI : MonoBehaviour
@@ -109,19 +108,11 @@ public sealed class InventoryTestUI : MonoBehaviour
         if (statusBackground != null && statusBackground.gameObject.activeSelf != showDebugUI)
             statusBackground.gameObject.SetActive(showDebugUI);
         if (displayedSelection >= 0) AnimateSelection();
-        Keyboard keyboard = Keyboard.current;
-        if (inventory == null || quickbar == null || keyboard == null || !Application.isFocused) return;
-        // Existing development shortcuts do not affect starting inventory.
-        if (keyboard.tKey.wasPressedThisFrame)
-        {
-            lastAction = quickbar.TryConsumeSelected() ? "1개 차감 (테스트용)" : "차감 불가: 빈 슬롯 또는 재고 없음";
-            Refresh();
-        }
-        else if (keyboard.yKey.wasPressedThisFrame)
-        {
-            lastAction = inventory.AddItem(quickbar.SelectedItem) ? "1개 추가 (테스트용)" : "추가 불가: 빈 슬롯 또는 수량 한도";
-            Refresh();
-        }
+        if (quickbar == null) return;
+        string action = quickbar.ReadInventoryTestKeys(inventory);
+        if (action == null) return;
+        lastAction = action;
+        Refresh();
     }
 
     private void Refresh()

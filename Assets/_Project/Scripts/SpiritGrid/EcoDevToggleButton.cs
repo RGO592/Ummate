@@ -1,43 +1,56 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
-// Top-right DEV button (same idea as the farm DEV button): ON = free placement while it stays on.
+// The designer button drives the same free-placement state used by the ecosystem.
 [DisallowMultipleComponent]
-[RequireComponent(typeof(UnityEngine.UI.Button))]
 public sealed class EcoDevToggleButton : MonoBehaviour
 {
-    [SerializeField] private UnityEngine.UI.Image background;
-    [SerializeField] private TMP_Text label;
     [SerializeField] private Color offColor = Color.white;
     [SerializeField] private Color onColor = Color.white;
+    private Button button;
+    private TMP_Text label;
 
-    private UnityEngine.UI.Button button;
+    private void Awake() => EcoDevMode.SetFreePlacement(false);
 
-    private void Awake()
+    internal void Bind(DesignerGuideView view)
     {
-        // Each visit starts OFF; only this scene's DEV button enables free placement.
-        EcoDevMode.SetFreePlacement(false);
-        button = GetComponent<UnityEngine.UI.Button>();
-        button.onClick.AddListener(EcoDevMode.ToggleFreePlacement);
+        UnwireButton();
+        button = view.Developer;
+        label = view.DeveloperLabel;
+        if (isActiveAndEnabled) WireButton();
+        Refresh();
     }
 
     private void OnEnable()
     {
         EcoDevMode.Changed += Refresh;
+        WireButton();
         Refresh();
     }
 
-    private void OnDisable() => EcoDevMode.Changed -= Refresh;
-
-    private void OnDestroy()
+    private void OnDisable()
     {
-        if (button != null) button.onClick.RemoveListener(EcoDevMode.ToggleFreePlacement);
+        UnwireButton();
+        EcoDevMode.Changed -= Refresh;
+    }
+
+    private void WireButton()
+    {
+        if (!button) return;
+        UnwireButton();
+        button.onClick.AddListener(EcoDevMode.ToggleFreePlacement);
+    }
+
+    private void UnwireButton()
+    {
+        if (button) button.onClick.RemoveListener(EcoDevMode.ToggleFreePlacement);
     }
 
     private void Refresh()
     {
         bool on = EcoDevMode.FreePlacement;
-        if (background != null) background.color = on ? onColor : offColor;
-        if (label != null) label.text = on ? "DEV\nON" : "DEV";
+        if (button && button.targetGraphic) button.targetGraphic.color = on ? onColor : offColor;
+        if (label) label.text = on ? "DEV\nON" : "DEV";
     }
 }

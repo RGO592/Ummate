@@ -57,3 +57,6 @@ MonoBehaviour:
   - {fileID: 21300000, guid: eb1ca159563540aebdc914f5dd333d90, type: 3}
   - {fileID: 21300000, guid: eb1ca159563540aebdc914f5dd333d90, type: 3}
   frameDuration: 0.08
+  background: {fileID: 21300000, guid: 63315da7e596455499cfcbb2ce127467, type: 3}
+  frameScale: 0.76
+  frameOffset: {x: -0.00646, y: 0.11352}

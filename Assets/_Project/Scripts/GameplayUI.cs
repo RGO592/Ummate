@@ -18,6 +18,7 @@ public sealed class GameplayUI : MonoBehaviour
     private SleepTransition sleep;
     private DesignerInventoryPopup inventory;
     private CollapsibleMissionUI[] missions;
+    private bool initialized;
 
     public static T Local<T>(Scene scene) where T : Component
     {
@@ -37,8 +38,14 @@ public sealed class GameplayUI : MonoBehaviour
         return Local<T>(SceneManager.GetSceneByName(VillageScene));
     }
 
-    private void Start()
+    // Scene-loaded callbacks run after the scene's Awake methods. QuestWindow has
+    // created the journal by then, and the HUD can draw live data on its first frame.
+    private void Start() => Initialize(); // Also supports an instance enabled after scene load.
+
+    private void Initialize()
     {
+        if (initialized) return;
+        initialized = true;
         Scene scene = gameObject.scene;
         Transform hud = transform.Find("InventoryTestCanvas");
         Transform bag = transform.Find("Inventory_PopupCanvas");
@@ -90,7 +97,11 @@ public sealed class GameplayUI : MonoBehaviour
         SceneManager.sceneUnloaded -= OnSceneUnloaded;
     }
 
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode) => OnVillageChanged(scene);
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (scene == gameObject.scene) Initialize();
+        else OnVillageChanged(scene);
+    }
     private void OnSceneUnloaded(Scene scene) => OnVillageChanged(scene);
 
     private void OnVillageChanged(Scene scene)
@@ -102,15 +113,6 @@ public sealed class GameplayUI : MonoBehaviour
     {
         QuestLog log = PlayerData<QuestLog>(gameObject.scene);
         foreach (CollapsibleMissionUI mission in missions) mission.BindQuestLog(log);
-        // QuestLog keeps its original serialized text target. Retire just its old display.
-        if (missions.Length == 0) return;
-        foreach (GameObject root in gameObject.scene.GetRootGameObjects())
-        {
-            Transform previous = null;
-            if (root.name == "InventoryTestCanvas") previous = root.transform.Find("MissionUI");
-            if (root.name == "SpiritUI") previous = root.transform.Find("CommonHUD/MissionUI");
-            if (previous != null) previous.gameObject.SetActive(false);
-        }
     }
 
     private bool CanOpenInventory() =>
