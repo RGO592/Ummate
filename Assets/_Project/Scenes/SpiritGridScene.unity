@@ -6313,6 +6313,8 @@ GameObject:
   - component: {fileID: 6900000002}
   - component: {fileID: 6900000003}
   - component: {fileID: 6900000004}
+  - component: {fileID: 6900000005}
+  - component: {fileID: 6900000006}
   m_Layer: 0
   m_Name: EcoGridManager
   m_TagString: Untagged
@@ -18087,13 +18089,14 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::HabitatAnimalView
   habitat: {fileID: 11400000, guid: 0bf9a973313278d03fc5ea3325777087, type: 2}
-  modelResource: HabitatAnimals/Squirrel
+  prefab: {fileID: 7601396273675951764, guid: c747edf326e302043818cab24e66579f, type: 3}
+  modelResource:
   placeAtHabitat: 1
   grid: {fileID: 1976902115}
   wander: 1
   facingOffset: 0
   groundPosition: {x: -106, y: 0.02, z: -93.566}
-  modelSize: 2
+  modelSize: 1.6
 --- !u!114 &6900000003
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18107,13 +18110,15 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::HabitatAnimalView
   habitat: {fileID: 11400000, guid: 9ff7212f7ff34d11b8130a42f8d9a071, type: 2}
-  modelResource: HabitatAnimals/Otter
+  prefab: {fileID: 3090979197932143379, guid: b3b25f0eb86831a40a37dbbf7c289d85, type: 3}
+  modelResource:
   placeAtHabitat: 1
   grid: {fileID: 1976902115}
   wander: 1
   facingOffset: 0
   groundPosition: {x: -106, y: 0.02, z: -76.246}
   modelSize: 2.2
+  swimParameter: Swimming
 --- !u!114 &6900000004
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18127,13 +18132,66 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::HabitatAnimalView
   habitat: {fileID: 11400000, guid: b188410c66aa4a25b7599555f779567b, type: 2}
-  modelResource: HabitatAnimals/Deer
+  prefab: {fileID: 754743239549051223, guid: aa14a088144bfff42ae644278dc510ed, type: 3}
+  modelResource:
   placeAtHabitat: 1
   grid: {fileID: 1976902115}
   groundPosition: {x: 0, y: 0, z: 0}
   modelSize: 2.8
   wander: 1
-  facingOffset: -90
+  facingOffset: 0
+  idleActions:
+  - Eating
+  - HeadTurn
+  - Sit
+  idleActionMinInterval: 10
+  idleActionMaxInterval: 20
+--- !u!114 &6900000005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1976902114}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1af6d7ec9a1141e7b5043527d03be2c4, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::HabitatAnimalView
+  habitat: {fileID: 11400000, guid: 4c01e9c0cec041f9825738792e354d8a, type: 2}
+  prefab: {fileID: 8477608524082810873, guid: 1d0102bdc0eba5a45856e05a225bde33, type: 3}
+  modelResource:
+  placeAtHabitat: 1
+  grid: {fileID: 1976902115}
+  groundPosition: {x: 0, y: 0, z: 0}
+  modelSize: 1.5
+  wander: 1
+  facingOffset: 0
+  walkSpeed: 1.4
+--- !u!114 &6900000006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1976902114}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1af6d7ec9a1141e7b5043527d03be2c4, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::HabitatAnimalView
+  habitat: {fileID: 11400000, guid: 58878be67f27456ea77bee320b02515b, type: 2}
+  prefab: {fileID: 8261482107231375590, guid: 659c81ffc96ecb24c9445db1eab647cc, type: 3}
+  modelResource:
+  placeAtHabitat: 1
+  grid: {fileID: 1976902115}
+  groundPosition: {x: 0, y: 0, z: 0}
+  modelSize: 1
+  wander: 1
+  facingOffset: 0
+  walkSpeed: 1
+  hoverHeight: 1.2
+  hoverBob: 0.15
 --- !u!1 &9300000001
 GameObject:
   m_ObjectHideFlags: 0
@@ -18372,6 +18430,19 @@ MonoBehaviour:
   panelSprite: {fileID: 0}
   sortingOrder: 90
   cornerOffset: {x: 20, y: 192}
+--- !u!1001 &897013710000000001
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications: []
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ca45df0fc9624bc5933812ac7120c761, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -18392,3 +18463,4 @@ SceneRoots:
   - {fileID: 9300000002}
   - {fileID: 9300000009}
   - {fileID: 9700000002}
+  - {fileID: 897013710000000001}

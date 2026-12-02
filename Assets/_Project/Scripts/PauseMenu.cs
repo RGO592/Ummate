@@ -43,6 +43,10 @@ public sealed class PauseMenu : MonoBehaviour
     private static readonly Color IdleTabColor = new Color(0.86f, 0.82f, 0.75f);
 
     private GameObject root;
+    private GameObject designerCanvas;
+    private RectTransform designerHome;
+    private TMP_Text homeMessage;
+    private Button switchSlots;
     private readonly Dictionary<Tab, GameObject> pages = new Dictionary<Tab, GameObject>();
     private RectTransform menuPanel, pageArea;
     private GameObject detailFooter, footerDivider;
@@ -74,6 +78,75 @@ public sealed class PauseMenu : MonoBehaviour
     private Tab currentTab;
 
     public bool IsOpen { get; private set; }
+
+    // The gameplay HUD supplies the designer's six existing tabs on this scene's menu canvas.
+    public void BindDesignerMenu(GameObject menuCanvas, Action openInventory, Action openJournal, Action openQuest)
+    {
+        if (designerCanvas == menuCanvas || menuCanvas == null) return;
+        Transform basis = menuCanvas.transform.Find("MainPanel/Main/basis");
+        if (basis == null || !basis.TryGetComponent(out Image panelArt)) return;
+        var tabs = new Image[6];
+        for (int i = 0; i < tabs.Length; i++)
+        {
+            Transform tab = basis.Find($"Menu_Tap{i + 1}");
+            if (tab == null || !tab.TryGetComponent(out tabs[i]))
+            {
+                Debug.LogWarning($"Menu_PopupCanvas is missing Menu_Tap{i + 1}.", menuCanvas);
+                return;
+            }
+        }
+
+        designerCanvas = menuCanvas;
+        designerHome = (RectTransform)basis.parent.parent;
+        // Keep the authored size and position at 1920×1080; pin that layout to the right at other aspect ratios.
+        Vector2 reference = new Vector2(1920f, 1080f);
+        Vector2 anchorSpan = designerHome.anchorMax - designerHome.anchorMin;
+        Vector2 previousAnchor = designerHome.anchorMin + Vector2.Scale(anchorSpan, designerHome.pivot);
+        Vector2 rightCentre = new Vector2(1f, 0.5f);
+        Vector2 size = designerHome.sizeDelta + Vector2.Scale(reference, anchorSpan);
+        Vector2 position = designerHome.anchoredPosition + Vector2.Scale(reference, previousAnchor - rightCentre);
+        designerHome.anchorMin = designerHome.anchorMax = rightCentre;
+        designerHome.sizeDelta = size;
+        designerHome.anchoredPosition = position;
+        panelSprite = panelArt.sprite;
+        buttonSprite = tabs[0].sprite;
+        TMP_Text tabLabel = tabs[0].GetComponentInChildren<TMP_Text>(true);
+        if (tabLabel != null && tabLabel.font != null) font = tabLabel.font;
+        foreach (Graphic graphic in designerHome.GetComponentsInChildren<Graphic>(true))
+            graphic.raycastTarget = false;
+
+        Action[] actions = { openInventory, openJournal, openQuest };
+        for (int i = 0; i < actions.Length; i++)
+        {
+            Action openWindow = actions[i];
+            Button button = BindTab(tabs[i], () => { Close(); openWindow?.Invoke(); });
+            button.interactable = openWindow != null;
+        }
+        BindTab(tabs[3], () => ShowTab(Tab.Options));
+        BindTab(tabs[4], () => ShowTab(Tab.Save));
+        BindTab(tabs[5], OnMainMenuClicked);
+        Button resume = CreateButton("Resume", designerHome, "계속하기", 240f, Close);
+        RectTransform resumeRect = (RectTransform)resume.transform;
+        resumeRect.anchorMin = resumeRect.anchorMax = new Vector2(0.5f, 0f);
+        resumeRect.anchoredPosition = new Vector2(44f, -38f);
+        resumeRect.sizeDelta = new Vector2(250f, 70f);
+        homeMessage = CreateText("Message", designerHome, "", 22f, TextAlignmentOptions.Center, wrap: true);
+        homeMessage.rectTransform.anchorMin = homeMessage.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+        homeMessage.rectTransform.sizeDelta = new Vector2(450f, 86f);
+        homeMessage.rectTransform.anchoredPosition = new Vector2(44f, -112f);
+        menuCanvas.SetActive(false);
+    }
+
+    private static Button BindTab(Image graphic, UnityAction action)
+    {
+        if (!graphic.TryGetComponent(out Button button)) button = graphic.gameObject.AddComponent<Button>();
+        graphic.raycastTarget = true;
+        button.targetGraphic = graphic;
+        button.navigation = new Navigation { mode = Navigation.Mode.None };
+        StyleSelectable(button);
+        button.onClick.AddListener(action);
+        return button;
+    }
 
     // The village's save system, also reachable while a region scene is active.
     private GameSaveSystem SaveSystem
@@ -167,6 +240,13 @@ public sealed class PauseMenu : MonoBehaviour
         foreach (KeyValuePair<Tab, GameObject> page in pages) page.Value.SetActive(page.Key == tab);
         bool home = tab == Tab.Home;
         bool slots = tab == Tab.Save || tab == Tab.Load;
+        if (designerHome != null)
+        {
+            designerHome.gameObject.SetActive(home);
+            menuPanel.gameObject.SetActive(!home);
+            switchSlots.gameObject.SetActive(slots);
+            if (slots) switchSlots.GetComponentInChildren<TMP_Text>().text = tab == Tab.Save ? "불러오기" : "저장하기";
+        }
         titleText.text = home ? "일시정지" : tab == Tab.Options ? "옵션" : tab == Tab.Save ? "저장" : "불러오기";
         // Options is taller than before to fit the four volume rows under the display settings.
         menuPanel.sizeDelta = home ? new Vector2(600f, 640f)
@@ -322,6 +402,7 @@ public sealed class PauseMenu : MonoBehaviour
     private void SetMessage(string text)
     {
         if (messageText != null) messageText.text = text;
+        if (homeMessage != null) homeMessage.text = text;
     }
 
     // ---- Input lock ----
@@ -354,8 +435,12 @@ public sealed class PauseMenu : MonoBehaviour
     private void EnsureBuilt()
     {
         if (root != null) return;
-        root = new GameObject("PauseMenuCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        root.transform.SetParent(transform, false);
+        root = designerCanvas;
+        if (root == null)
+        {
+            root = new GameObject("PauseMenuCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            root.transform.SetParent(transform, false);
+        }
         Canvas canvas = root.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = sortingOrder;
@@ -367,7 +452,17 @@ public sealed class PauseMenu : MonoBehaviour
         // Full-screen dim also blocks clicks on every HUD and build UI underneath.
         RectTransform dim = CreateRect("Dim", root.transform);
         Stretch(dim);
-        dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.38f);
+        Image dimImage = dim.gameObject.AddComponent<Image>();
+        dimImage.color = new Color(0f, 0f, 0f, 0.38f);
+        dim.SetAsFirstSibling();
+        if (designerHome != null)
+        {
+            Button backdrop = dim.gameObject.AddComponent<Button>();
+            backdrop.transition = Selectable.Transition.None;
+            backdrop.targetGraphic = dimImage;
+            backdrop.navigation = new Navigation { mode = Navigation.Mode.None };
+            backdrop.onClick.AddListener(() => { if (currentTab == Tab.Home) Close(); });
+        }
 
         RectTransform panel = menuPanel = CreateRect("Panel", root.transform);
         panel.sizeDelta = new Vector2(840f, 760f);
@@ -383,7 +478,7 @@ public sealed class PauseMenu : MonoBehaviour
         pageArea = CreateRect("Pages", panel);
         AddVertical(pageArea.gameObject, 0f).childForceExpandHeight = true;
         SetSize(pageArea.gameObject, -1f, 360f, flexibleHeight: 1f);
-        pages[Tab.Home] = BuildHomePage(pageArea);
+        if (designerHome == null) pages[Tab.Home] = BuildHomePage(pageArea);
         pages[Tab.Options] = BuildOptionsPage(pageArea);
         pages[Tab.Save] = BuildSavePage(pageArea);
         pages[Tab.Load] = BuildLoadPage(pageArea);
@@ -398,6 +493,9 @@ public sealed class PauseMenu : MonoBehaviour
         AddHorizontal(footer.gameObject, 16f, TextAnchor.MiddleRight);
         SetSize(footer.gameObject, -1f, 56f);
         detailFooter = footer.gameObject;
+        if (designerHome != null)
+            switchSlots = CreateButton("SwitchSaveLoad", footer, "불러오기", 180f,
+                () => ShowTab(currentTab == Tab.Save ? Tab.Load : Tab.Save));
         CreateButton("Back", footer, "뒤로가기", 180f, () => ShowTab(Tab.Home));
 
         Button closeX = CreateButton("CloseX", panel, closeSprite != null ? "" : "X", 52f, Close);

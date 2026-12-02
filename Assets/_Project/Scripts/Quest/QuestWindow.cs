@@ -43,6 +43,7 @@ public sealed class QuestWindow : MonoBehaviour
 
     private QuestLog quests;
     private GameObject root;
+    private DesignerQuestPopup designerPopup;
     private RectTransform activeList, completedList;
     private TMP_Text activeEmpty, completedEmpty;
     private TMP_Text detailTitle, detailStatus, detailDescription, detailObjectives, detailRewards;
@@ -51,6 +52,23 @@ public sealed class QuestWindow : MonoBehaviour
     private ScrollRect detailScroll;
 
     public bool IsOpen { get; private set; }
+    public IReadOnlyList<Behaviour> InputComponents => inputComponents;
+    public Rigidbody PlayerBody => playerBody;
+
+    public void BindDesignerPopup(GameObject popupCanvas)
+    {
+        if (popupCanvas == null || (designerPopup != null && root == popupCanvas)) return;
+        var view = DesignerQuestPopup.Bind(popupCanvas, Close);
+        if (view == null) return;
+        if (root != null) root.SetActive(false);
+        designerPopup = view;
+        root = popupCanvas;
+        Canvas canvas = root.GetComponent<Canvas>();
+        canvas.overrideSorting = true;
+        canvas.sortingOrder = sortingOrder;
+        root.SetActive(IsOpen);
+        if (IsOpen) Refresh();
+    }
 
     private QuestLog Quests
     {
@@ -99,7 +117,7 @@ public sealed class QuestWindow : MonoBehaviour
     private void OnDisable() => Close();
 
     private bool CanOpen() =>
-        isActiveAndEnabled && Quests != null && !SceneTransitionService.IsTraveling &&
+        isActiveAndEnabled && (designerPopup != null || Quests != null) && !SceneTransitionService.IsTraveling &&
         (pauseMenu == null || !pauseMenu.IsOpen) && (tradingPost == null || !tradingPost.IsOpen) &&
         (sleepTransition == null || !sleepTransition.IsSleeping) && (journal == null || !journal.IsOpen);
 
@@ -109,11 +127,15 @@ public sealed class QuestWindow : MonoBehaviour
         EnsureBuilt();
         IsOpen = true;
         LockInput();
-        Quests.Changed += Refresh;
-        QuestLog.Entry main = Quests.CurrentMain;
-        if (selectedId == null || Quests.GetStatus(selectedId) == QuestStatus.Locked)
-            selectedId = main != null ? main.Definition.Id : null;
+        QuestLog log = Quests;
+        if (log != null)
+        {
+            log.Changed += Refresh;
+            if (selectedId == null || log.GetStatus(selectedId) == QuestStatus.Locked)
+                selectedId = log.CurrentMain?.Definition.Id;
+        }
         root.SetActive(true);
+        designerPopup?.ShowActiveTab();
         AudioManager.Play(GameSfx.MenuToggle);
         Refresh();
     }
@@ -141,7 +163,13 @@ public sealed class QuestWindow : MonoBehaviour
 
     private void Refresh()
     {
-        if (!IsOpen || root == null || Quests == null) return;
+        if (!IsOpen || root == null) return;
+        if (designerPopup != null)
+        {
+            designerPopup.Refresh(quests);
+            return;
+        }
+        if (quests == null) return;
         ClearChildren(activeList);
         ClearChildren(completedList);
         QuestLog.Entry selected = null;
@@ -191,6 +219,13 @@ public sealed class QuestWindow : MonoBehaviour
         detailStatus.text = entry.Status == QuestStatus.Completed ? "[완료]" : "[진행 중]";
         detailDescription.text = quest.Description;
 
+        detailObjectives.text = DescribeObjectives(entry);
+        detailRewards.text = DescribeRewards(quest);
+    }
+
+    internal static string DescribeObjectives(QuestLog.Entry entry)
+    {
+        QuestDefinition quest = entry.Definition;
         var objectives = new StringBuilder();
         for (int i = 0; i < entry.ObjectiveCount; i++)
         {
@@ -199,11 +234,10 @@ public sealed class QuestWindow : MonoBehaviour
             objectives.AppendLine(entry.IsObjectiveDone(i) ? $"<color={MutedHex}>{line}  (완료)</color>" : line);
         }
         if (entry.ObjectiveCount == 0) objectives.AppendLine($"<color={MutedHex}>· 목표 준비 중 (조건 미정)</color>");
-        detailObjectives.text = objectives.ToString().TrimEnd();
-        detailRewards.text = DescribeRewards(quest);
+        return objectives.ToString().TrimEnd();
     }
 
-    private static string DescribeRewards(QuestDefinition quest)
+    internal static string DescribeRewards(QuestDefinition quest)
     {
         var lines = new List<string>();
         foreach (QuestDefinition.ItemGrant grant in quest.StartItems)

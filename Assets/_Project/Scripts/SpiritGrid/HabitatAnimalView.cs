@@ -8,10 +8,16 @@ using UnityEngine.Playables;
 // for the deer the four Tree / Rock / Mushroom / Flower cells) and never steps onto any other cell. While the
 // habitat does not stand (taken apart, or before the grid was read) it is hidden; rebuilt, it returns.
 // Off: the fixed Ground Position below (local to this object), as before.
+// Prefab (Assets/_Project/Prefabs/Animals): a rigged model with its own Animator Controller, already facing +Z with
+// its feet on the prefab origin and its longest side 1 unit. Movement stays in this script (no root motion); the
+// Animator only gets "Moving" (Idle <-> Walk/Jump), "Swimming" (otter on a Water Hex) and the occasional idle action.
 public sealed class HabitatAnimalView : MonoBehaviour
 {
     [SerializeField] private HabitatDefinition habitat;
-    [SerializeField] private string modelResource;
+    [SerializeField, Tooltip("Animal prefab (model + Animator Controller). When set, Model Resource is not used.")]
+    private GameObject prefab;
+    [SerializeField, Tooltip("Older path: an FBX under Resources, fitted at runtime. Used only without a Prefab.")]
+    private string modelResource;
     [SerializeField, Tooltip("Live on the habitat's own Hexes. Any animal can use this.")]
     private bool placeAtHabitat;
     [SerializeField, Tooltip("The grid the habitat is built on. Empty = EcoGridManager on this object.")]
@@ -40,7 +46,25 @@ public sealed class HabitatAnimalView : MonoBehaviour
     [SerializeField, Tooltip("Take played on a loop, matched by name (Blender's 'metarig|idle' matches 'idle'). A model without such a take (deer, otter) uses no animation.")]
     private string loopClip = "idle";
 
+    [Header("Animator (Prefab with an Animator Controller)")]
+    [SerializeField, Tooltip("Otter: Bool set while walking across a Water Hex of its habitat. Empty = never.")]
+    private string swimParameter;
+    [SerializeField, Tooltip("Animator states played now and then while standing still (deer: Eating, HeadTurn, Sit). Each returns to Idle by itself.")]
+    private string[] idleActions = new string[0];
+    [SerializeField, Min(1f), Tooltip("Seconds between two idle actions (at least).")]
+    private float idleActionMinInterval = 10f;
+    [SerializeField, Min(1f)] private float idleActionMaxInterval = 20f;
+    [SerializeField, Min(0f), Tooltip("Flying animals (bee): height of the feet above the tiles.")]
+    private float hoverHeight;
+    [SerializeField, Min(0f), Tooltip("Gentle up-and-down drift while hovering.")]
+    private float hoverBob;
+
+    private static readonly int MovingHash = Animator.StringToHash("Moving");
     private GameObject resident;
+    private Animator animator;
+    private bool hasMovingParameter, hasSwimParameter, moving, swimming;
+    private int swimHash, actionHash;
+    private float actionStartedAt = -1f, nextIdleActionAt, hoverPhase;
     private Vector3 pivotFromFeet;
     private Quaternion authoredRotation;
     private Vector3 feet;
@@ -133,19 +157,70 @@ public sealed class HabitatAnimalView : MonoBehaviour
             Pose(0f);
         }
         resident.SetActive(visible);
+        // Shown again (or moved): start from Idle, never mid-action.
+        actionStartedAt = -1f;
+        SetMoving(false, false);
+    }
+
+    private void SetMoving(bool isMoving, bool isSwimming)
+    {
+        if (animator == null || !animator.isActiveAndEnabled) { moving = isMoving; swimming = isSwimming; return; }
+        if (hasMovingParameter && (moving != isMoving || animator.GetBool(MovingHash) != isMoving)) animator.SetBool(MovingHash, isMoving);
+        if (hasSwimParameter && (swimming != isSwimming || animator.GetBool(swimHash) != isSwimming)) animator.SetBool(swimHash, isSwimming);
+        moving = isMoving;
+        swimming = isSwimming;
+    }
+
+    // An idle action started by TryStartIdleAction is still showing (or blending in).
+    private bool IdleActionPlaying()
+    {
+        if (actionStartedAt < 0f || animator == null) return false;
+        if (Time.time - actionStartedAt < 0.2f) return true; // The cross-fade has not reached the Animator yet.
+        bool playing = animator.GetCurrentAnimatorStateInfo(0).shortNameHash == actionHash
+                       || (animator.IsInTransition(0) && animator.GetNextAnimatorStateInfo(0).shortNameHash == actionHash);
+        if (!playing) actionStartedAt = -1f;
+        return playing;
+    }
+
+    // Standing still long enough: play one of the idle actions (not too often), then rest a moment afterwards.
+    private bool TryStartIdleAction()
+    {
+        if (animator == null || idleActions == null || idleActions.Length == 0 || Time.time < nextIdleActionAt) return false;
+        nextIdleActionAt = Time.time + Random.Range(idleActionMinInterval, Mathf.Max(idleActionMinInterval, idleActionMaxInterval));
+        string state = idleActions[Random.Range(0, idleActions.Length)];
+        int hash = Animator.StringToHash(state);
+        if (string.IsNullOrEmpty(state) || !animator.HasState(0, hash)) return false;
+        animator.CrossFadeInFixedTime(hash, 0.5f, 0);
+        actionHash = hash;
+        actionStartedAt = Time.time;
+        pause = Random.Range(0.5f, Mathf.Max(0.5f, minPause));
+        return true;
+    }
+
+    private bool OnWater(Vector3 world)
+    {
+        EcoGridCell cell = Map.GetCell(CellAt(world));
+        return cell != null && cell.TileType == EnvironmentTileType.Water;
     }
 
     private void Update()
     {
-        if (!wander || !placeAtHabitat || resident == null || !resident.activeSelf || cellSet.Count == 0) return;
+        if (resident == null || !resident.activeSelf) return;
         float dt = Time.deltaTime;
+        if (hoverHeight > 0f && hoverBob > 0f) { hoverPhase += dt; if (path.Count == 0) Pose(0f); }
+        if (!wander || !placeAtHabitat || cellSet.Count == 0) return;
         if (path.Count == 0)
         {
+            SetMoving(false, false);
+            if (IdleActionPlaying()) return;
             pause -= dt;
             if (pause > 0f) return;
+            if (TryStartIdleAction()) return;
             PlanWalk();
             if (path.Count == 0) { pause = NextPause(); return; }
         }
+        // Walk (or Jump / Swim) for the whole route, turns included: no Idle flicker at each waypoint.
+        SetMoving(true, hasSwimParameter && OnWater(feet));
         Vector3 waypoint = path.Peek();
         Vector3 toWaypoint = waypoint - feet;
         toWaypoint.y = 0f;
@@ -153,7 +228,7 @@ public sealed class HabitatAnimalView : MonoBehaviour
         {
             feet = waypoint;
             path.Dequeue();
-            if (path.Count == 0) { pause = NextPause(); Pose(0f); }
+            if (path.Count == 0) { pause = NextPause(); SetMoving(false, false); Pose(0f); }
             return;
         }
         // Turn first, then walk: no sliding sideways.
@@ -164,7 +239,8 @@ public sealed class HabitatAnimalView : MonoBehaviour
         {
             feet = Vector3.MoveTowards(feet, waypoint, walkSpeed * dt);
             stepPhase += dt * stepsPerSecond;
-            bob = Mathf.Abs(Mathf.Sin(stepPhase * Mathf.PI)) * stepBob;
+            // The hop is only for models without animation; an animated walk / jump moves its own body.
+            if (animator == null) bob = Mathf.Abs(Mathf.Sin(stepPhase * Mathf.PI)) * stepBob;
         }
         Pose(bob);
     }
@@ -247,11 +323,13 @@ public sealed class HabitatAnimalView : MonoBehaviour
     private void Pose(float bob)
     {
         Quaternion turn = Quaternion.AngleAxis(yaw, Vector3.up);
-        resident.transform.SetPositionAndRotation(feet + Vector3.up * bob + turn * pivotFromFeet, turn * authoredRotation);
+        float lift = hoverHeight > 0f ? hoverHeight + Mathf.Sin(hoverPhase * 1.6f) * hoverBob : 0f;
+        resident.transform.SetPositionAndRotation(feet + Vector3.up * (bob + lift) + turn * pivotFromFeet, turn * authoredRotation);
     }
 
     private bool CreateResident()
     {
+        if (prefab != null) return CreateFromPrefab();
         var model = Resources.Load<GameObject>(modelResource);
         if (model == null)
         {
@@ -278,6 +356,35 @@ public sealed class HabitatAnimalView : MonoBehaviour
         bounds = GetBounds(renderers);
         Vector3 feetPoint = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
         pivotFromFeet = resident.transform.position - feetPoint;
+        return true;
+    }
+
+    // The prefab is already normalised (faces +Z, feet on its origin, longest side 1): scale it to Model Size and
+    // let its Animator Controller play. No runtime bounds fitting (skinned bounds cover every take and are too big).
+    private bool CreateFromPrefab()
+    {
+        resident = Instantiate(prefab, transform, false);
+        resident.name = prefab.name;
+        resident.transform.localScale = prefab.transform.localScale * modelSize;
+        authoredRotation = prefab.transform.rotation;
+        pivotFromFeet = Vector3.zero;
+        yaw = Random.Range(0f, 360f);
+        animator = resident.GetComponentInChildren<Animator>(true);
+        if (animator != null && animator.runtimeAnimatorController == null) animator = null;
+        if (animator != null)
+        {
+            animator.applyRootMotion = false;
+            swimHash = string.IsNullOrEmpty(swimParameter) ? 0 : Animator.StringToHash(swimParameter);
+            foreach (AnimatorControllerParameter parameter in animator.parameters)
+            {
+                if (parameter.type != AnimatorControllerParameterType.Bool) continue;
+                if (parameter.nameHash == MovingHash) hasMovingParameter = true;
+                if (swimHash != 0 && parameter.nameHash == swimHash) hasSwimParameter = true;
+            }
+            // Each animal starts at its own point of its loop.
+            animator.Update(Random.Range(0f, 2f));
+        }
+        nextIdleActionAt = Time.time + Random.Range(idleActionMinInterval * 0.5f, idleActionMinInterval);
         return true;
     }
 

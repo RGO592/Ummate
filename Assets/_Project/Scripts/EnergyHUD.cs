@@ -30,10 +30,17 @@ public sealed class EnergyHUD : MonoBehaviour
     private float lowRatio = 0.25f;
 
     private PlayerEnergy observed;
+    private bool designerShowsEnergy;
     private GameObject root;
     private RectTransform fill;
     private Image fillImage;
     private TMP_Text valueText;
+
+    public void SetDesignerPresentation(bool active)
+    {
+        designerShowsEnergy = active;
+        Refresh();
+    }
 
     private void OnEnable()
     {
@@ -91,7 +98,7 @@ public sealed class EnergyHUD : MonoBehaviour
     private void Refresh()
     {
         if (root == null) return;
-        bool show = observed != null;
+        bool show = observed != null && !designerShowsEnergy;
         if (root.activeSelf != show) root.SetActive(show);
         if (!show) return;
         int current = observed.CurrentEnergy, max = observed.MaxEnergy;
