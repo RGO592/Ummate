@@ -57,7 +57,7 @@ public sealed class PlayerInteractor : MonoBehaviour
             if (interactable is FenceGateInteractable gate && candidate == gate.PassageTrigger)
                 continue;
             if (interactable == null || !interactable.isActiveAndEnabled ||
-                interactable.transform.IsChildOf(transform))
+                interactable.transform.IsChildOf(transform) || !interactable.IsAvailableTo(gameObject))
                 continue;
 
             float distanceSquared = (candidate.ClosestPoint(origin) - origin).sqrMagnitude;

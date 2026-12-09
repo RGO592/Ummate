@@ -40,20 +40,20 @@ public static class HabitatAnimalAssetBuilder
     {
         new AnimalSpec
         {
-            Name = "Squirrel", Model = "squirrel_v3.walkjump.fbx", FacingYaw = 0f, PoseClip = "Idle",
+            Name = "Squirrel", Model = "squirrel_v3.walk.fbx", FacingYaw = 0f, PoseClip = "Idle",
             Clips = new[]
             {
-                new ClipSpec { File = "squirrel_v3.walkjump.fbx", Take = "metarig|idle", Name = "Idle", Loop = true },
-                new ClipSpec { File = "squirrel_v3.walkjump.fbx", Take = "metarig|walk", Name = "Walk", Loop = true },
+                new ClipSpec { File = "squirrel_v3.walk.fbx", Take = "metarig|idle", Name = "Idle", Loop = true },
+                new ClipSpec { File = "squirrel_v3.walk.fbx", Take = "metarig|walk", Name = "Walk", Loop = true },
             }
         },
         new AnimalSpec
         {
-            Name = "Rabbit", Model = "rabbit.walk.fbx", FacingYaw = 180f, PoseClip = "Idle",
+            Name = "Rabbit", Model = "rabbit.walk_v2.fbx", FacingYaw = 180f, PoseClip = "Idle",
             Clips = new[]
             {
-                new ClipSpec { File = "rabbit.walk.fbx", Take = "metarig|idle", Name = "Idle", Loop = true },
-                new ClipSpec { File = "rabbit.walk.fbx", Take = "metarig|jump", Name = "Jump", Loop = true },
+                new ClipSpec { File = "rabbit.walk_v2.fbx", Take = "metarig|idle", Name = "Idle", Loop = true },
+                new ClipSpec { File = "rabbit.walk_v2.fbx", Take = "metarig|jump", Name = "Jump", Loop = true },
             }
         },
         new AnimalSpec

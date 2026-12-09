@@ -82,6 +82,17 @@ public sealed class FarmPlot : Interactable
         state == CropState.Empty || state == CropState.Prepared ? "씨앗 심기" :
         !WateredToday ? "물 주기" : null;
 
+    // Planting needs a seed the player owns (wheat, or corn once unlocked): with none, an empty or tilled plot
+    // shows no "씨앗 심기" and F skips it. Tilling, watering and harvesting are unaffected.
+    public override bool IsAvailableTo(GameObject interactor)
+    {
+        bool planting = state == CropState.Prepared || (state == CropState.Empty && !requiresPreparation);
+        if (!planting) return true;
+        PlayerInventory inventory = interactor != null ? interactor.GetComponent<PlayerInventory>() : null;
+        return inventory != null && ((wheatSeeds != null && inventory.GetQuantity(wheatSeeds) > 0) ||
+                                     (cornSeeds != null && inventory.GetQuantity(cornSeeds) > 0));
+    }
+
     public override void Interact(GameObject interactor)
     {
         if (interacting || interactor == null) return;

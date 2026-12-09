@@ -80,17 +80,8 @@ public sealed class CollapsibleMissionUI : MonoBehaviour
             Fit(rows[i], 30f, 40f);
         }
         Fit(title, 30f, title.fontSize);
-        if (closeButton != null)
-        {
-            // The prototype's X was positioned from the far screen edge. Keep its authored icon next to the title at any aspect.
-            RectTransform close = (RectTransform)closeButton.transform;
-            close.SetParent(header, false);
-            close.anchorMin = close.anchorMax = new Vector2(1f, .5f);
-            close.pivot = new Vector2(1f, .5f);
-            close.localScale = Vector3.one;
-            close.anchoredPosition = new Vector2(-18f, 0);
-            close.sizeDelta = new Vector2(60f, 60f);
-        }
+        PlaceHeaderButton(closeButton, true);
+        PlaceHeaderButton(reopenButton, false);
 
         guideText = transform.parent.Find("GuideTooltip/TooltipPanel/MainTextArea/MainText")?.GetComponent<TMP_Text>();
         tip = Instantiate(rows[0], list, false);
@@ -98,6 +89,30 @@ public sealed class CollapsibleMissionUI : MonoBehaviour
         Fit(tip, 22f, 30f);
         tip.gameObject.SetActive(false);
         SetExpanded(expanded);
+    }
+
+    private void PlaceHeaderButton(Button button, bool pointsUp)
+    {
+        if (button == null) return;
+        RectTransform rect = (RectTransform)button.transform;
+        rect.SetParent(header, false);
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, .5f);
+        rect.localScale = Vector3.one;
+        rect.anchoredPosition = new Vector2(-18f, 0f);
+        rect.sizeDelta = new Vector2(70f, 80f);
+        foreach (Transform decoration in rect) decoration.gameObject.SetActive(false);
+        // Keep the full button as a hit target. Draw the chevron independently of font glyph coverage.
+        button.image.color = Color.clear;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var stroke = new GameObject("Chevron", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            stroke.rectTransform.SetParent(rect, false);
+            stroke.rectTransform.sizeDelta = new Vector2(24f, 7f);
+            stroke.rectTransform.anchoredPosition = new Vector2(side * 8f, 0f);
+            stroke.rectTransform.localRotation = Quaternion.Euler(0f, 0f, side * (pointsUp ? -40f : 40f));
+            stroke.color = title.color;
+            stroke.raycastTarget = false;
+        }
     }
 
     private static void Fit(TMP_Text label, float minSize, float maxSize)
@@ -177,7 +192,6 @@ public sealed class CollapsibleMissionUI : MonoBehaviour
     {
         expanded = value;
         if (panel != null) panel.SetActive(value);
-        if (header != null) header.gameObject.SetActive(value);
         if (closeButton != null) closeButton.gameObject.SetActive(value);
         if (reopenButton != null) reopenButton.gameObject.SetActive(!value);
     }

@@ -57,6 +57,14 @@ public sealed class TreePlot : Interactable
 
     public override string GetInteractionPrompt(GameObject interactor) => stage == PlotStage.Empty ? "묘목 심기" : null;
 
+    // Same rule as FarmPlot: an empty site is no target ("묘목 심기" hidden, F skips it) without a sapling.
+    public override bool IsAvailableTo(GameObject interactor)
+    {
+        if (stage != PlotStage.Empty) return true;
+        PlayerInventory inventory = interactor != null ? interactor.GetComponent<PlayerInventory>() : null;
+        return inventory != null && sapling != null && inventory.GetQuantity(sapling) > 0;
+    }
+
     public override void Interact(GameObject interactor)
     {
         if (interacting || interactor == null) return;

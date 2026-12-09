@@ -66,6 +66,14 @@ public sealed class FlowerBed : Interactable
         _ => null // Watered: growing until the next day, same as a watered FarmPlot.
     };
 
+    // Same rule as FarmPlot: an empty bed is no target ("꽃 씨앗 심기" hidden, F skips it) without flower seeds.
+    public override bool IsAvailableTo(GameObject interactor)
+    {
+        if (state != BedState.Empty) return true;
+        PlayerInventory inventory = interactor != null ? interactor.GetComponent<PlayerInventory>() : null;
+        return inventory != null && flowerSeeds != null && inventory.GetQuantity(flowerSeeds) >= seedsPerPlanting;
+    }
+
     public override void Interact(GameObject interactor)
     {
         if (interacting || interactor == null) return;

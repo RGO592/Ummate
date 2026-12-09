@@ -29,6 +29,14 @@ public sealed class ChoppableTree : Interactable
 
     public override string GetInteractionPrompt(GameObject interactor) => isChopped ? null : "나무 베기";
 
+    // A tree that needs a tool (TreePlot's, via RequireTool) is no target until the player owns that tool.
+    public override bool IsAvailableTo(GameObject interactor)
+    {
+        if (requiredTool == null) return true;
+        PlayerInventory inventory = interactor != null ? interactor.GetComponent<PlayerInventory>() : null;
+        return inventory != null && inventory.GetQuantity(requiredTool) > 0;
+    }
+
     public override void Interact(GameObject interactor)
     {
         if (interacting || isChopped || !isActiveAndEnabled || interactor == null) return;

@@ -39,7 +39,10 @@ public sealed class GameSaveSystem : MonoBehaviour
     [SerializeField] private FlowerBedBinding[] flowerBeds;
     [SerializeField, Tooltip("Optional. Scenes with village build mode save their placed facilities through it.")]
     private VillageBuildModeController village;
-    [SerializeField, Min(0), Tooltip("New-game wheat seeds. 0 when the first quests grant them instead.")]
+    [Header("New game start values (balance not final)")]
+    [SerializeField, Min(0), Tooltip("새 게임 시작 골드. 세이브를 불러오면 저장된 값을 씁니다.")]
+    private int newGameGold = 0;
+    [SerializeField, Min(0), Tooltip("New-game wheat seeds. 0 when the first quests grant them instead (Q02 start items).")]
     private int newGameWheatSeeds = 3;
     [SerializeField, Tooltip("Build Settings paths of the scenes a save may return the player to. Never the main menu.")]
     private string[] gameplayScenes = new string[0];
@@ -299,7 +302,7 @@ public sealed class GameSaveSystem : MonoBehaviour
             var data = new GameSaveData
             {
                 version = 1, day = 1, selectedSlot = 0,
-                gold = 0,
+                gold = newGameGold,
                 // New game starts with full energy (-1 when this scene has no PlayerEnergy).
                 currentEnergy = Energy != null ? Energy.MaxEnergy : -1,
                 inventory = items.Select(b => new GameSaveData.ItemState

@@ -32,6 +32,13 @@ public sealed class CameraFollow : MonoBehaviour
     private float maxPitch = 50f;
     [SerializeField, Min(0.01f), Tooltip("Degrees of pitch per vertical pixel of mouse movement.")]
     private float pitchDragSpeed = 0.15f;
+    [Header("Close-up look offset (same right-drag, near full zoom only)")]
+    [SerializeField, Min(0f), Tooltip("좌우 최대 이동량(m). 우클릭 드래그 좌우로 움직입니다. 최대 확대에서 전부, 줌아웃할수록 줄어 멀리서는 0.")]
+    private float horizontalOffsetLimit = 0.8f;
+    [SerializeField, Min(0f), Tooltip("위아래 최대 이동량(m). 우클릭 위아래 드래그로 Pitch가 한계에 닿은 뒤 같은 방향으로 더 끌면 움직입니다.")]
+    private float verticalOffsetLimit = 0.5f;
+    [SerializeField, Min(0f), Tooltip("Metres of look offset per pixel of right-drag.")]
+    private float offsetDragSpeed = 0.004f;
 
     private Vector3 followPosition;
     private Vector3 followVelocity;
@@ -42,6 +49,9 @@ public sealed class CameraFollow : MonoBehaviour
     private PlayerMovement targetMovement;
     private Camera viewCamera;
     private float explorationFieldOfView;
+    // Camera-space offset of the pivot (x right, y up), metres. Only near full zoom; never moves the player.
+    private Vector2 lookOffset;
+    private float closeWeight;
     private readonly List<RaycastResult> pointerHits = new List<RaycastResult>();
     private EventSystem pointerOwner;
     private PointerEventData pointerData;
@@ -63,6 +73,7 @@ public sealed class CameraFollow : MonoBehaviour
         initialized = false;
         followVelocity = Vector3.zero;
         draggingPitch = false;
+        lookOffset = Vector2.zero;
     }
 
     private void OnApplicationFocus(bool focused)
@@ -89,7 +100,31 @@ public sealed class CameraFollow : MonoBehaviour
 
         if (pressed) draggingPitch = true;
         if (draggingPitch)
-            currentPitch += mouse.delta.ReadValue().y * pitchDragSpeed;
+        {
+            Vector2 delta = mouse.delta.ReadValue();
+            DragVertical(delta.y);
+            // Left/right: the drag's horizontal part looks to that side, near full zoom only.
+            if (closeWeight > 0.001f) lookOffset.x += delta.x * offsetDragSpeed;
+        }
+    }
+
+    // Up/down keeps the original right-drag pitch. Near full zoom, dragging on past a pitch limit moves the view
+    // up/down instead; dragging back first returns that offset, then tilts again. Far away it is pitch only.
+    private void DragVertical(float pixels)
+    {
+        float degrees = pixels * pitchDragSpeed;
+        float metresPerDegree = offsetDragSpeed / Mathf.Max(0.0001f, pitchDragSpeed);
+        if (lookOffset.y * degrees < 0f)
+        {
+            float back = lookOffset.y + degrees * metresPerDegree;
+            if (back * lookOffset.y > 0f) { lookOffset.y = back; return; }
+            degrees = back / Mathf.Max(0.0001f, metresPerDegree);
+            lookOffset.y = 0f;
+        }
+        float pitchLimit = Mathf.Min(maxPitch, viewAngles.x);
+        float next = currentPitch + degrees;
+        currentPitch = Mathf.Clamp(next, Mathf.Min(minPitch, pitchLimit), pitchLimit);
+        if (closeWeight > 0.001f) lookOffset.y += (next - currentPitch) * metresPerDegree;
     }
 
     private void StepZoom(float direction)
@@ -158,8 +193,12 @@ public sealed class CameraFollow : MonoBehaviour
         // At portrait distance use the interpolated player's position directly so running or turning
         // cannot carry the body out of frame while the ordinary exploration pivot catches up.
         float nearLimit = Mathf.Min(minDistance, ExplorationNearDistance);
-        float closeWeight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(ExplorationNearDistance, nearLimit, currentDistance));
-        Vector3 pivot = Vector3.Lerp(followPosition, target.position, closeWeight) + Vector3.up * (closeFocusOffset * closeWeight);
+        closeWeight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(ExplorationNearDistance, nearLimit, currentDistance));
+        // The look offset shrinks with the close-up weight: zooming out brings the view back to the player.
+        lookOffset.x = Mathf.Clamp(lookOffset.x, -horizontalOffsetLimit * closeWeight, horizontalOffsetLimit * closeWeight);
+        lookOffset.y = Mathf.Clamp(lookOffset.y, -verticalOffsetLimit * closeWeight, verticalOffsetLimit * closeWeight);
+        Vector3 pivot = Vector3.Lerp(followPosition, target.position, closeWeight) + Vector3.up * (closeFocusOffset * closeWeight)
+                        + rotation * new Vector3(lookOffset.x, lookOffset.y, 0f);
         float fieldOfView = Mathf.Lerp(explorationFieldOfView, Mathf.Min(closeFieldOfView, explorationFieldOfView), closeWeight);
         if (viewCamera.fieldOfView != fieldOfView) viewCamera.fieldOfView = fieldOfView;
         transform.SetPositionAndRotation(pivot + rotation * Vector3.back * currentDistance, rotation);
