@@ -269,7 +269,11 @@ public sealed class QuestLog : MonoBehaviour
                 if (objective == null || objective.eventType != type || entry.IsObjectiveDone(i)) continue;
                 if (objective.item != null && objective.item != item) continue;
                 if (!objective.Accepts(target)) continue; // Target filter and excluded targets.
-                entry.Progress[i] = Mathf.Min(entry.GetRequired(i), entry.Progress[i] + 1);
+                int next = type == QuestEventType.HabitatCompleted
+                    ? RecordedHabitatProgress(entry, i, objective)
+                    : Mathf.Min(entry.GetRequired(i), entry.Progress[i] + 1);
+                if (next == entry.Progress[i]) continue;
+                entry.Progress[i] = next;
                 changed = true;
                 if (entry.IsObjectiveDone(i))
                     PlayerFeedback.Toast($"퀘스트 목표 완료: {objective.description} {entry.Progress[i]} / {entry.GetRequired(i)}");
@@ -340,6 +344,12 @@ public sealed class QuestLog : MonoBehaviour
 
     // Progress = distinct revealed habitats the objective accepts (each id once; excluded ids never).
     // Only raises progress, never lowers it, and never past the required amount.
+    private static int RecordedHabitatProgress(Entry entry, int index, QuestDefinition.Objective objective)
+    {
+        int count = HabitatRecords.Discovered.Count(objective.Accepts);
+        return Mathf.Min(entry.GetRequired(index), Mathf.Max(entry.GetProgress(index), count));
+    }
+
     private static bool SyncHabitatObjectives(IEnumerable<Entry> candidates)
     {
         bool changed = false;
@@ -352,8 +362,7 @@ public sealed class QuestLog : MonoBehaviour
                 QuestDefinition.Objective objective = objectives[i];
                 if (objective == null || objective.eventType != QuestEventType.HabitatCompleted) continue;
                 if (entry.Definition.SequentialObjectives && i != entry.CurrentObjective) continue;
-                int count = HabitatRecords.Discovered.Count(objective.Accepts);
-                int value = Mathf.Min(entry.GetRequired(i), Mathf.Max(entry.Progress[i], count));
+                int value = RecordedHabitatProgress(entry, i, objective);
                 if (value == entry.Progress[i]) continue;
                 entry.Progress[i] = value;
                 changed = true;

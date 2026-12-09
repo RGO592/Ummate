@@ -509,12 +509,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 45e3646fcd140df4489da59b20890568, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  visualController: {fileID: 9100000, guid: 78aaec9e6a34411d9ae77daf626a42aa, type: 2}
-  visualAvatar: {fileID: 9000000, guid: 7e604ad1029943b6a20c17421109a9d5, type: 3}
   moveSpeed: 5
   runSpeed: 8
-  rotationSpeed: 540
   modelFacingOffset: 0
+  visualController: {fileID: 9100000, guid: 78aaec9e6a34411d9ae77daf626a42aa, type: 2}
+  visualAvatar: {fileID: 9000000, guid: 7e604ad1029943b6a20c17421109a9d5, type: 3}
 --- !u!54 &126465201
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -1156,11 +1155,19 @@ MonoBehaviour:
   target: {fileID: 126465198}
   viewAngles: {x: 50, y: 45, z: 0}
   distance: 13
-  smoothTime: 0.15
+  smoothTime: 0.25
   minDistance: 3.85
+  maxDistance: 30
+  zoomStep: 1.5
+  zoomSmoothTime: 0.08
   closeFieldOfView: 30
   closeFocusOffset: -0.06
   minPitch: 3
+  maxPitch: 50
+  pitchDragSpeed: 0.15
+  horizontalOffsetLimit: 0.8
+  verticalOffsetLimit: 0.5
+  offsetDragSpeed: 0.004
 --- !u!81 &304036739
 AudioListener:
   m_ObjectHideFlags: 0
@@ -6106,6 +6113,11 @@ MonoBehaviour:
     itemCosts:
     - item: {fileID: 11400000, guid: fc619eae7f6d564fbbdaad19066eb3ed, type: 2}
       amount: 1
+  protectQuestId: Q06
+  protectObjectiveId: complete_rabbit_habitat
+  protectedLastTiles: 0200000006000000
+  removalBlockedMessage: "\uC2DC\uD5D8\uC5D0 \uD544\uC694\uD55C \uD658\uACBD\uC740
+    \uB0A8\uACA8 \uB450\uC790!"
 --- !u!114 &1976902116
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14596,6 +14608,7 @@ MonoBehaviour:
   fadeAlpha: 0.3
   fadeSpeed: 5
   checkInterval: 0.08
+  grid: {fileID: 0}
 --- !u!1 &5000000000
 GameObject:
   m_ObjectHideFlags: 0
@@ -14686,8 +14699,6 @@ MonoBehaviour:
     \uB2E4\uB978 \uBE48 \uCE78\uC73C\uB85C \uC62E\uAE38 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
   removeTip: "\uC81C\uAC70\uD560 \uD658\uACBD\uBB3C\uC744 \uC120\uD0DD\uD558\uC138\uC694."
   charactersPerSecond: 35
-  mainTextOffset: -7
-  developerMainTextOffset: 1
 --- !u!1 &6000000000
 GameObject:
   m_ObjectHideFlags: 0
@@ -15150,6 +15161,10 @@ MonoBehaviour:
   fadeDuration: 0.4
   maxVisible: 4
   notificationBottomOffset: 168
+  toastDuration: 2.5
+  maxToasts: 3
+  toastRightOffset: 27
+  toastBottomOffset: 112
 --- !u!114 &6900000001
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15179,17 +15194,31 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1af6d7ec9a1141e7b5043527d03be2c4, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HabitatAnimalView
   habitat: {fileID: 11400000, guid: 0bf9a973313278d03fc5ea3325777087, type: 2}
   prefab: {fileID: 7601396273675951764, guid: c747edf326e302043818cab24e66579f, type: 3}
-  modelResource:
+  modelResource: 
   placeAtHabitat: 1
   grid: {fileID: 1976902115}
-  wander: 1
-  facingOffset: 0
   groundPosition: {x: -106, y: 0.02, z: -93.566}
   modelSize: 1.6
+  wander: 1
+  facingOffset: 0
+  walkSpeed: 1.2
+  turnSpeed: 240
+  minPause: 1.5
+  maxPause: 4
+  stepBob: 0.08
+  stepsPerSecond: 3
+  standHeight: 0.03
+  loopClip: idle
+  swimParameter: 
+  idleActions: []
+  idleActionMinInterval: 10
+  idleActionMaxInterval: 20
+  hoverHeight: 0
+  hoverBob: 0
 --- !u!114 &6900000003
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15200,18 +15229,31 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1af6d7ec9a1141e7b5043527d03be2c4, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HabitatAnimalView
   habitat: {fileID: 11400000, guid: 9ff7212f7ff34d11b8130a42f8d9a071, type: 2}
   prefab: {fileID: 3090979197932143379, guid: b3b25f0eb86831a40a37dbbf7c289d85, type: 3}
-  modelResource:
+  modelResource: 
   placeAtHabitat: 1
   grid: {fileID: 1976902115}
-  wander: 1
-  facingOffset: 0
   groundPosition: {x: -106, y: 0.02, z: -76.246}
   modelSize: 2.2
+  wander: 1
+  facingOffset: 0
+  walkSpeed: 1.2
+  turnSpeed: 240
+  minPause: 1.5
+  maxPause: 4
+  stepBob: 0.08
+  stepsPerSecond: 3
+  standHeight: 0.03
+  loopClip: idle
   swimParameter: Swimming
+  idleActions: []
+  idleActionMinInterval: 10
+  idleActionMaxInterval: 20
+  hoverHeight: 0
+  hoverBob: 0
 --- !u!114 &6900000004
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15222,23 +15264,34 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1af6d7ec9a1141e7b5043527d03be2c4, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HabitatAnimalView
   habitat: {fileID: 11400000, guid: b188410c66aa4a25b7599555f779567b, type: 2}
   prefab: {fileID: 754743239549051223, guid: aa14a088144bfff42ae644278dc510ed, type: 3}
-  modelResource:
+  modelResource: 
   placeAtHabitat: 1
   grid: {fileID: 1976902115}
   groundPosition: {x: 0, y: 0, z: 0}
   modelSize: 2.8
   wander: 1
   facingOffset: 0
+  walkSpeed: 1.2
+  turnSpeed: 240
+  minPause: 1.5
+  maxPause: 4
+  stepBob: 0.08
+  stepsPerSecond: 3
+  standHeight: 0.03
+  loopClip: idle
+  swimParameter: 
   idleActions:
   - Eating
   - HeadTurn
   - Sit
   idleActionMinInterval: 10
   idleActionMaxInterval: 20
+  hoverHeight: 0
+  hoverBob: 0
 --- !u!114 &6900000005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15249,11 +15302,11 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1af6d7ec9a1141e7b5043527d03be2c4, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HabitatAnimalView
   habitat: {fileID: 11400000, guid: 4c01e9c0cec041f9825738792e354d8a, type: 2}
   prefab: {fileID: 8477608524082810873, guid: 1d0102bdc0eba5a45856e05a225bde33, type: 3}
-  modelResource:
+  modelResource: 
   placeAtHabitat: 1
   grid: {fileID: 1976902115}
   groundPosition: {x: 0, y: 0, z: 0}
@@ -15261,6 +15314,19 @@ MonoBehaviour:
   wander: 1
   facingOffset: 0
   walkSpeed: 1.4
+  turnSpeed: 240
+  minPause: 1.5
+  maxPause: 4
+  stepBob: 0.08
+  stepsPerSecond: 3
+  standHeight: 0.03
+  loopClip: idle
+  swimParameter: 
+  idleActions: []
+  idleActionMinInterval: 10
+  idleActionMaxInterval: 20
+  hoverHeight: 0
+  hoverBob: 0
 --- !u!114 &6900000006
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15271,11 +15337,11 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1af6d7ec9a1141e7b5043527d03be2c4, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HabitatAnimalView
   habitat: {fileID: 11400000, guid: 58878be67f27456ea77bee320b02515b, type: 2}
   prefab: {fileID: 8261482107231375590, guid: 659c81ffc96ecb24c9445db1eab647cc, type: 3}
-  modelResource:
+  modelResource: 
   placeAtHabitat: 1
   grid: {fileID: 1976902115}
   groundPosition: {x: 0, y: 0, z: 0}
@@ -15283,6 +15349,17 @@ MonoBehaviour:
   wander: 1
   facingOffset: 0
   walkSpeed: 1
+  turnSpeed: 240
+  minPause: 1.5
+  maxPause: 4
+  stepBob: 0.08
+  stepsPerSecond: 3
+  standHeight: 0.03
+  loopClip: idle
+  swimParameter: 
+  idleActions: []
+  idleActionMinInterval: 10
+  idleActionMaxInterval: 20
   hoverHeight: 1.2
   hoverBob: 0.15
 --- !u!1 &9300000001

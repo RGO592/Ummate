@@ -19,6 +19,27 @@ internal sealed class DesignerGuideView
         SubText = SubArea?.Find("SubText")?.GetComponent<TMP_Text>();
         Close = Panel?.Find("CloseButton")?.GetComponent<Button>();
         Reopen = root.Find("TooltipOpenButton")?.GetComponent<Button>();
+        if (Panel && Close && Reopen)
+        {
+            var title = Panel.Find("TipTitle").GetComponent<TMP_Text>();
+            var header = new GameObject("TipHeader", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+            header.SetParent(root, false);
+            header.anchorMin = Panel.anchorMin;
+            header.anchorMax = Panel.anchorMax;
+            header.pivot = Panel.pivot;
+            header.anchoredPosition = Panel.anchoredPosition;
+            header.sizeDelta = new Vector2(Panel.sizeDelta.x, 34f);
+            var background = header.GetComponent<Image>();
+            var source = Panel.GetComponent<Image>();
+            background.sprite = source.sprite;
+            background.type = source.type;
+            background.color = source.color;
+            background.raycastTarget = false;
+            title.transform.SetParent(header, false);
+            Panel.Find("TipIcon")?.SetParent(header, false);
+            CollapsibleMissionUI.PlaceHeaderButton(Close, header, true, title.color, .4f);
+            CollapsibleMissionUI.PlaceHeaderButton(Reopen, header, false, title.color, .4f);
+        }
         Developer = developer;
         DeveloperLabel = developer.GetComponentInChildren<TMP_Text>(true);
         MainPosition = MainArea ? MainArea.anchoredPosition : Vector2.zero;

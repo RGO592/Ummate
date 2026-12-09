@@ -14,9 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::QuestDefinition
   id: Q08
   title: "\uC232\uC758 \uC774\uC6C3\uB4E4 (\uC784\uC2DC \uC81C\uBAA9)"
-  description: "\uAFC0\uBC8C\xB7\uD1A0\uB07C\xB7\uC218\uB2EC\xB7\uC0AC\uC2B4 \uC911
-    \uB450 \uC0DD\uD0DC\uACC4\uB97C \uBCF5\uC6D0\uD558\uC790. (\uC9C4\uD589 \uC870\uAC74\uC740
-    \uC900\uBE44 \uC911)"
+  description: "토끼를 제외한 숲과 강의 서식지를 두 종류 발견하자."
   category: 0
   prerequisites:
   - {fileID: 11400000, guid: e2621bf984b06e973252fa6559c97d34, type: 2}

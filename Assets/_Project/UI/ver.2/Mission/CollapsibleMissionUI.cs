@@ -80,8 +80,8 @@ public sealed class CollapsibleMissionUI : MonoBehaviour
             Fit(rows[i], 30f, 40f);
         }
         Fit(title, 30f, title.fontSize);
-        PlaceHeaderButton(closeButton, true);
-        PlaceHeaderButton(reopenButton, false);
+        PlaceHeaderButton(closeButton, header, true, title.color, 1f);
+        PlaceHeaderButton(reopenButton, header, false, title.color, 1f);
 
         guideText = transform.parent.Find("GuideTooltip/TooltipPanel/MainTextArea/MainText")?.GetComponent<TMP_Text>();
         tip = Instantiate(rows[0], list, false);
@@ -91,14 +91,14 @@ public sealed class CollapsibleMissionUI : MonoBehaviour
         SetExpanded(expanded);
     }
 
-    private void PlaceHeaderButton(Button button, bool pointsUp)
+    internal static void PlaceHeaderButton(Button button, Transform header, bool pointsUp, Color color, float scale)
     {
         if (button == null) return;
         RectTransform rect = (RectTransform)button.transform;
         rect.SetParent(header, false);
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, .5f);
-        rect.localScale = Vector3.one;
-        rect.anchoredPosition = new Vector2(-18f, 0f);
+        rect.localScale = Vector3.one * scale;
+        rect.anchoredPosition = new Vector2(-18f * scale, 0f);
         rect.sizeDelta = new Vector2(70f, 80f);
         foreach (Transform decoration in rect) decoration.gameObject.SetActive(false);
         // Keep the full button as a hit target. Draw the chevron independently of font glyph coverage.
@@ -110,7 +110,7 @@ public sealed class CollapsibleMissionUI : MonoBehaviour
             stroke.rectTransform.sizeDelta = new Vector2(24f, 7f);
             stroke.rectTransform.anchoredPosition = new Vector2(side * 8f, 0f);
             stroke.rectTransform.localRotation = Quaternion.Euler(0f, 0f, side * (pointsUp ? -40f : 40f));
-            stroke.color = title.color;
+            stroke.color = color;
             stroke.raycastTarget = false;
         }
     }
