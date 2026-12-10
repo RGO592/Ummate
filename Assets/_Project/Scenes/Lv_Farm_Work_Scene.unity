@@ -8241,6 +8241,9 @@ MonoBehaviour:
   minPitch: 3
   maxPitch: 50
   pitchDragSpeed: 0.15
+  horizontalOffsetLimit: 0.8
+  verticalOffsetLimit: 0.5
+  offsetDragSpeed: 0.004
 --- !u!1 &332655599
 GameObject:
   m_ObjectHideFlags: 0
@@ -12137,6 +12140,7 @@ MonoBehaviour:
   - id: flower-bed-02
     bed: {fileID: 6600000002}
   village: {fileID: 9100000012}
+  newGameGold: 0
   newGameWheatSeeds: 0
   gameplayScenes:
   - Assets/_Project/Scenes/SpiritGridScene.unity
@@ -22232,7 +22236,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &959203291
 Transform:
   m_ObjectHideFlags: 0
@@ -41152,6 +41156,9 @@ MonoBehaviour:
   modelFacingOffset: 0
   visualController: {fileID: 9100000, guid: 78aaec9e6a34411d9ae77daf626a42aa, type: 2}
   visualAvatar: {fileID: 9000000, guid: 7e604ad1029943b6a20c17421109a9d5, type: 3}
+  groundSnapDistance: 0.6
+  groundTolerance: 0.08
+  maxGroundAngle: 50
 --- !u!54 &1739143743
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -55139,6 +55146,10 @@ MonoBehaviour:
   fadeDuration: 0.4
   maxVisible: 4
   notificationBottomOffset: 168
+  toastDuration: 2.5
+  maxToasts: 3
+  toastRightOffset: 27
+  toastBottomOffset: 112
 --- !u!114 &6600000001
 MonoBehaviour:
   m_ObjectHideFlags: 0
