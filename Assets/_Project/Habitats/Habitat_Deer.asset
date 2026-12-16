@@ -32,6 +32,7 @@ MonoBehaviour:
       q: 2
       r: 1
   allowRotation: 1
+  anyConnectedShape: 1
   priority: 3
   revealQuestId: 
   revealObjectiveId: 

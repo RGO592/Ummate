@@ -58,6 +58,8 @@ MonoBehaviour:
   startItems:
   - item: {fileID: 11400000, guid: 3208e0eca67ee604c9647d55200a0494, type: 2}
     quantity: 3
+  - item: {fileID: 11400000, guid: d48ee8a945ecf1740a8a626dd4419e73, type: 2}
+    quantity: 1
   startMessage: 
   startMessageUntilClick: 0
   rewardItems: []

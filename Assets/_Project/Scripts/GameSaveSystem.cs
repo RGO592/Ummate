@@ -42,8 +42,8 @@ public sealed class GameSaveSystem : MonoBehaviour
     [Header("New game start values (balance not final)")]
     [SerializeField, Min(0), Tooltip("새 게임 시작 골드. 세이브를 불러오면 저장된 값을 씁니다.")]
     private int newGameGold = 0;
-    [SerializeField, Min(0), Tooltip("New-game wheat seeds. 0 when the first quests grant them instead (Q02 start items).")]
-    private int newGameWheatSeeds = 3;
+    [SerializeField, Min(0), Tooltip("새 게임 밀 씨앗. 0 = 빈 인벤토리로 시작하고 Q02 시작 아이템으로 처음 받음 (현재 방식).")]
+    private int newGameWheatSeeds = 0;
     [SerializeField, Tooltip("Build Settings paths of the scenes a save may return the player to. Never the main menu.")]
     private string[] gameplayScenes = new string[0];
     private bool busy;
@@ -52,7 +52,6 @@ public sealed class GameSaveSystem : MonoBehaviour
     private readonly bool[] unreadableSlots = new bool[SlotCount];
     // Stable IDs already used by the scene's item catalog and JSON saves.
     private const string WheatSeedsId = "3208e0eca67ee604c9647d55200a0494";
-    private const string WateringCanId = "d48ee8a945ecf1740a8a626dd4419e73";
     // Shown once on the first morning of a game (the first sleep), not a quest.
     private const string SaveTip = "Tip · ESC 메뉴에서 수동 저장할 수 있습니다.";
 
@@ -298,7 +297,7 @@ public sealed class GameSaveSystem : MonoBehaviour
         try
         {
             ValidateBindings();
-            Require(items.Any(b => b.id == WheatSeedsId) && items.Any(b => b.id == WateringCanId), "새 게임 시작 아이템 연결이 누락되었습니다.");
+            Require(newGameWheatSeeds == 0 || items.Any(b => b.id == WheatSeedsId), "새 게임 시작 아이템 연결이 누락되었습니다.");
             var data = new GameSaveData
             {
                 version = 1, day = 1, selectedSlot = 0,
@@ -307,8 +306,11 @@ public sealed class GameSaveSystem : MonoBehaviour
                 currentEnergy = Energy != null ? Energy.MaxEnergy : -1,
                 inventory = items.Select(b => new GameSaveData.ItemState
                 {
-                    id = b.id, quantity = b.id == WheatSeedsId ? newGameWheatSeeds : b.id == WateringCanId ? 1 : 0
+                    // Empty inventory and quickbar: items appear as the quests first grant them (watering can: Q02).
+                    id = b.id, quantity = b.id == WheatSeedsId ? newGameWheatSeeds : 0
                 }).ToArray(),
+                quickbarSlots = Enumerable.Repeat(string.Empty, PlayerQuickbar.SlotCount).ToArray(),
+                unlockedItems = new string[0],
                 mission = new GameSaveData.MissionState { stage = 1 },
                 // Empty = the quest line's initial state (Q01 Active).
                 quests = new GameSaveData.QuestSaveState[0],
@@ -484,7 +486,15 @@ public sealed class GameSaveSystem : MonoBehaviour
         // Older saves have no flower beds: every bed restores as empty.
         foreach (var binding in flowerBeds)
             binding.bed.RestoreState(data.flowerBeds?.SingleOrDefault(s => s.id == binding.id));
-        inventory.RestoreQuantities(restoredInventory);
+        // Quickbar layout and unlocked items. Older saves have neither: the authored slots stay, and their items plus
+        // everything held count as unlocked, so nothing an older save had disappears.
+        bool legacySlots = data.quickbarSlots == null || data.quickbarSlots.Length == 0;
+        ItemDefinition[] slotItems = legacySlots ? null
+            : data.quickbarSlots.Select(id => string.IsNullOrEmpty(id) ? null : ItemOf(id)).ToArray();
+        quickbar.RestoreSlots(slotItems);
+        var unlockedItems = new HashSet<ItemDefinition>((data.unlockedItems ?? new string[0]).Select(ItemOf).Where(i => i != null));
+        unlockedItems.UnionWith(quickbar.CaptureSlots().Where(i => i != null));
+        inventory.RestoreQuantities(restoredInventory, unlockedItems);
         wallet.RestoreGold(data.gold);
         // Loading is not sleeping: the saved value is copied, never refilled. Older saves (-1) load as full.
         if (Energy != null) Energy.RestoreSavedState(data.currentEnergy);
@@ -516,6 +526,8 @@ public sealed class GameSaveSystem : MonoBehaviour
             gold = wallet.Gold,
             currentEnergy = Energy != null ? Energy.CurrentEnergy : -1,
             inventory = items.Select(b => new GameSaveData.ItemState { id = b.id, quantity = inventory.GetQuantity(b.item) }).ToArray(),
+            quickbarSlots = quickbar.CaptureSlots().Select(i => i != null ? ItemIdOf(i) ?? string.Empty : string.Empty).ToArray(),
+            unlockedItems = inventory.UnlockedItems.Select(ItemIdOf).Where(id => id != null).OrderBy(id => id, StringComparer.Ordinal).ToArray(),
             mission = mission.CaptureState(),
             quests = quests.CaptureState(),
             plots = plots.Select(b => b.plot.CaptureState(b.id)).ToArray(),

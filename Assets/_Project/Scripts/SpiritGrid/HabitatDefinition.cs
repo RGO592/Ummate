@@ -8,6 +8,7 @@ using UnityEngine;
 // The same kinds in another arrangement do not count. Other Hexes around the shape do not matter, and one Hex can
 // belong to several habitats at once. The shape may be turned in 60° steps (Allow Rotation) and flipped left-right
 // (Allow Mirror), like a habitat card laid in any of its orientations; it may never be reshaped.
+// Exception: Any Connected Shape judges only the kinds and counts, in one touching group of any shape.
 [CreateAssetMenu(fileName = "Habitat", menuName = "Susupjung/Habitat")]
 public sealed class HabitatDefinition : ScriptableObject
 {
@@ -28,6 +29,8 @@ public sealed class HabitatDefinition : ScriptableObject
     private bool allowRotation = true;
     [SerializeField, Tooltip("Also match the shape flipped left-right (and that flip turned, with Allow Rotation).")]
     private bool allowMirror = true;
+    [SerializeField, Tooltip("켜면 모양을 보지 않습니다: Pattern의 종류·개수가 서로 붙은 한 덩어리(각 Hex가 다른 하나와 맞닿음)로 있으면 성립. Offset은 무시됩니다.")]
+    private bool anyConnectedShape;
     [SerializeField, Tooltip("When one action completes several new habitats, only one is discovered: quest-related first, then the higher priority, then the id.")]
     private int priority;
     [SerializeField, Tooltip("Optional. While this quest is running, the first discovery is not revealed until it reaches the objective below. The pattern itself is still judged in any order.")]
@@ -61,6 +64,12 @@ public sealed class HabitatDefinition : ScriptableObject
     {
         found?.Clear();
         if (grid == null || pattern == null || pattern.Length == 0) return false;
+        if (anyConnectedShape)
+        {
+            foreach (HexCoord start in grid.CellCoordinates)
+                if (TryGrowConnected(grid, start, found)) return true;
+            return false;
+        }
         foreach (HexCoord anchor in grid.CellCoordinates)
             for (int orientation = 0; orientation < Orientations; orientation++)
                 if (MatchesAt(grid, anchor, orientation, found)) return true;
@@ -72,6 +81,7 @@ public sealed class HabitatDefinition : ScriptableObject
     {
         found?.Clear();
         if (grid == null || pattern == null || pattern.Length == 0) return false;
+        if (anyConnectedShape) return TryGrowConnected(grid, coord, found);
         for (int orientation = 0; orientation < Orientations; orientation++)
             foreach (PatternCell cell in pattern)
             {
@@ -95,6 +105,46 @@ public sealed class HabitatDefinition : ScriptableObject
             foreach (PatternCell required in pattern) found.Add(anchor + Orient(required.offset, orientation));
         }
         return true;
+    }
+
+    // Any Connected Shape: a set of Hexes, one per pattern entry with its tile, each touching another of the set,
+    // grown from `start`. Patterns are a handful of cells, so a plain backtracking search is enough.
+    private bool TryGrowConnected(EcoGridManager grid, HexCoord start, List<HexCoord> found)
+    {
+        var remaining = new Dictionary<EnvironmentTileType, int>();
+        foreach (PatternCell cell in pattern)
+            remaining[cell.tile] = remaining.TryGetValue(cell.tile, out int n) ? n + 1 : 1;
+        if (!Take(grid, start, remaining)) return false;
+        var chosen = new List<HexCoord> { start };
+        if (!Grow(grid, chosen, remaining)) return false;
+        if (found != null) { found.Clear(); found.AddRange(chosen); }
+        return true;
+    }
+
+    private static bool Take(EcoGridManager grid, HexCoord coord, Dictionary<EnvironmentTileType, int> remaining)
+    {
+        EcoGridCell cell = grid.GetCell(coord);
+        if (cell == null || cell.IsEmpty || !remaining.TryGetValue(cell.TileType, out int n) || n <= 0) return false;
+        remaining[cell.TileType] = n - 1;
+        return true;
+    }
+
+    private static bool Grow(EcoGridManager grid, List<HexCoord> chosen, Dictionary<EnvironmentTileType, int> remaining)
+    {
+        bool done = true;
+        foreach (int n in remaining.Values) if (n > 0) { done = false; break; }
+        if (done) return true;
+        for (int i = 0; i < chosen.Count; i++)
+            for (int d = 0; d < 6; d++)
+            {
+                HexCoord next = chosen[i].Neighbor(d);
+                if (chosen.Contains(next) || !Take(grid, next, remaining)) continue;
+                chosen.Add(next);
+                if (Grow(grid, chosen, remaining)) return true;
+                chosen.RemoveAt(chosen.Count - 1);
+                remaining[grid.GetCell(next).TileType]++;
+            }
+        return false;
     }
 
     // "꽃 1 + 버섯 1": the kinds in pattern order with their counts, for the journal.

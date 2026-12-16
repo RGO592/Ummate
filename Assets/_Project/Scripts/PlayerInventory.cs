@@ -14,8 +14,23 @@ public sealed class PlayerInventory : MonoBehaviour
 
     [SerializeField] private StartingItem[] startingItems = Array.Empty<StartingItem>();
     private readonly Dictionary<ItemDefinition, int> quantities = new Dictionary<ItemDefinition, int>();
+    // Items the player has ever held in this save: "never had" (hidden) vs "known, now 0" (kept in its quickbar slot).
+    private readonly HashSet<ItemDefinition> unlocked = new HashSet<ItemDefinition>();
     private bool initialized;
     public event Action Changed;
+    // Raised by AddItem the first time an item is ever held (never by a load). PlayerQuickbar gives it a slot.
+    public event Action<ItemDefinition> FirstAcquired;
+
+    public bool IsUnlocked(ItemDefinition item)
+    {
+        Initialize();
+        return item != null && unlocked.Contains(item);
+    }
+
+    public IReadOnlyCollection<ItemDefinition> UnlockedItems
+    {
+        get { Initialize(); return unlocked; }
+    }
 
     private void Awake() => Initialize();
 
@@ -25,12 +40,16 @@ public sealed class PlayerInventory : MonoBehaviour
         return new Dictionary<ItemDefinition, int>(quantities);
     }
 
-    public void RestoreQuantities(System.Collections.Generic.IDictionary<ItemDefinition, int> saved)
+    // Load / new game. Unlocked = the saved set plus anything held (older saves have no set: what they hold counts).
+    public void RestoreQuantities(IDictionary<ItemDefinition, int> saved, IEnumerable<ItemDefinition> savedUnlocked = null)
     {
         initialized = true;
         quantities.Clear();
+        unlocked.Clear();
         foreach (var entry in saved)
-            if (entry.Value > 0) quantities.Add(entry.Key, entry.Value);
+            if (entry.Key != null && entry.Value > 0) { quantities.Add(entry.Key, entry.Value); unlocked.Add(entry.Key); }
+        if (savedUnlocked != null)
+            foreach (ItemDefinition item in savedUnlocked) if (item != null) unlocked.Add(item);
         Changed?.Invoke();
     }
 
@@ -43,6 +62,7 @@ public sealed class PlayerInventory : MonoBehaviour
             if (entry.item == null || entry.quantity <= 0) continue;
             quantities.TryGetValue(entry.item, out int current);
             quantities[entry.item] = (int)Math.Min(int.MaxValue, (long)current + entry.quantity);
+            unlocked.Add(entry.item);
         }
     }
 
@@ -58,6 +78,9 @@ public sealed class PlayerInventory : MonoBehaviour
         int current = GetQuantity(item);
         if (amount > int.MaxValue - current) return false;
         quantities[item] = current + amount;
+        bool first = unlocked.Add(item);
+        // First, so the quickbar slot exists before listeners of Changed redraw.
+        if (first) FirstAcquired?.Invoke(item);
         Changed?.Invoke();
         return true;
     }

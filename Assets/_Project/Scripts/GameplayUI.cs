@@ -15,6 +15,8 @@ public sealed class GameplayUI : MonoBehaviour
     [SerializeField] private Sprite journalCover, journalPages, journalBookmark, journalClose;
     [SerializeField] private TMPro.TMP_FontAsset journalTitleFont, journalBodyFont;
 
+    [SerializeField] private Sprite mapMarker, toastPanel;
+    private GameplayMinimap minimap;
     private QuestWindow quest;
     private PauseMenu pause;
     private HabitatJournalUI journal;
@@ -85,6 +87,16 @@ public sealed class GameplayUI : MonoBehaviour
         journal.BindBook(journalCover, journalPages, journalBookmark, journalClose, journalTitleFont, journalBodyFont);
         pause.BindDesignerMenu(menu.gameObject, inventory.Open, journal.Open, quest.Open);
 
+        var feedback = Local<PlayerFeedbackUI>(scene);
+        if (feedback) feedback.SetToastTheme(toastPanel, journalBodyFont);
+        Transform map = transform.Find("Map_PopupCanvas");
+        if (map && quest.PlayerBody)
+        {
+            minimap = hud.gameObject.AddComponent<GameplayMinimap>();
+            minimap.Bind(quest.PlayerBody, map, mapMarker, book.Find("CloseButton"),
+                () => CanOpenInventory() && !inventory.IsOpen && quest.enabled, LockInventoryInput);
+        }
+
         missions = hud.GetComponentsInChildren<CollapsibleMissionUI>(true);
         BindMissions();
     }
@@ -122,7 +134,7 @@ public sealed class GameplayUI : MonoBehaviour
 
     private bool CanOpenInventory() =>
         isActiveAndEnabled && Time.timeScale > 0f && !SceneTransitionService.IsTraveling &&
-        !quest.IsOpen && !journal.IsOpen && !pause.IsOpen &&
+        (minimap == null || !minimap.IsOpen) && !quest.IsOpen && !journal.IsOpen && !pause.IsOpen &&
         (trading == null || !trading.IsOpen) && (sleep == null || !sleep.IsSleeping);
 
     private void OpenMenu()

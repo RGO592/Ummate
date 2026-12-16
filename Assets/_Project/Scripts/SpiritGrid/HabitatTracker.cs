@@ -19,6 +19,9 @@ public sealed class HabitatTracker : MonoBehaviour
     private readonly List<HexCoord> group = new List<HexCoord>();
     private readonly List<HabitatDefinition> candidates = new List<HabitatDefinition>();
     private int lastDiscoveryFrame = -1;
+    private const float PendingInterval = 1.5f;
+    private readonly List<HabitatDefinition> pending = new List<HabitatDefinition>();
+    private float nextPendingTime;
 
     private void Awake()
     {
@@ -28,8 +31,8 @@ public sealed class HabitatTracker : MonoBehaviour
             return;
         }
         grid.CellChanged += OnCellChanged;
-        grid.GridRestored += RefreshSilently;
-        HabitatRecords.Restored += RefreshSilently;
+        grid.GridRestored += OnRestored;
+        HabitatRecords.Restored += OnRestored;
     }
 
     // A grid restored in its own Awake may have finished before this subscribed.
@@ -39,8 +42,15 @@ public sealed class HabitatTracker : MonoBehaviour
     {
         if (grid == null) return;
         grid.CellChanged -= OnCellChanged;
-        grid.GridRestored -= RefreshSilently;
-        HabitatRecords.Restored -= RefreshSilently;
+        grid.GridRestored -= OnRestored;
+        HabitatRecords.Restored -= OnRestored;
+    }
+
+    // A load never discovers: anything still queued from before it is dropped.
+    private void OnRestored()
+    {
+        pending.Clear();
+        RefreshSilently();
     }
 
     private void OnCellChanged(EcoGridCell changed)
@@ -67,20 +77,39 @@ public sealed class HabitatTracker : MonoBehaviour
                     if (a.Priority != b.Priority) return b.Priority.CompareTo(a.Priority);
                     return string.CompareOrdinal(a.Id, b.Id);
                 });
-                HabitatDefinition found = candidates[0];
-                if (HabitatRecords.TryDiscover(found.Id))
-                {
-                    lastDiscoveryFrame = Time.frameCount;
-                    Debug.Log($"생태계 최초 발견: {found.Id} {found.DisplayName}", this);
-                    QuestEvents.Raise(QuestEventType.HabitatCompleted, null, found.Id);
-                    PlayerFeedback.Toast($"{found.DisplayName} 생태계를 발견했습니다.");
-                }
+                Discover(candidates[0]);
+                // The others this action completed are not lost: they follow one by one (see Update).
+                for (int i = 1; i < candidates.Count; i++)
+                    if (!pending.Contains(candidates[i])) pending.Add(candidates[i]);
+                nextPendingTime = Time.unscaledTime + PendingInterval;
             }
         }
 
         foreach (HabitatDefinition habitat in habitats)
             if (habitat != null && HabitatRecords.IsComplete(habitat.Id))
                 QuestEvents.Raise(QuestEventType.HabitatPatternStanding, null, habitat.Id);
+    }
+
+    private void Discover(HabitatDefinition found)
+    {
+        if (!HabitatRecords.TryDiscover(found.Id)) return;
+        lastDiscoveryFrame = Time.frameCount;
+        Debug.Log($"생태계 최초 발견: {found.Id} {found.DisplayName}", this);
+        QuestEvents.Raise(QuestEventType.HabitatCompleted, null, found.Id);
+        PlayerFeedback.Toast($"{found.DisplayName} 생태계를 발견했습니다.");
+    }
+
+    // Habitats completed by the same action as an earlier discovery (one per action) used to stay undiscovered
+    // until one of their own Hexes changed again: e.g. the deer group finished by the Hex that also finished a
+    // quest-wanted habitat. They are discovered here in turn, if they still stand and are not held for a quest.
+    private void Update()
+    {
+        if (pending.Count == 0 || Time.unscaledTime < nextPendingTime || lastDiscoveryFrame == Time.frameCount) return;
+        HabitatDefinition next = pending[0];
+        pending.RemoveAt(0);
+        if (next == null || HabitatRecords.IsDiscovered(next.Id) || IsRevealHeld(next) || !HabitatRecords.IsComplete(next.Id)) return;
+        Discover(next);
+        nextPendingTime = Time.unscaledTime + PendingInterval;
     }
 
     private bool IsRevealHeld(HabitatDefinition habitat)

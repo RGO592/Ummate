@@ -80,6 +80,15 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
         public bool glide; // Toasts slide to their new slot and let the oldest fade out instead of vanishing.
     }
 
+    private Sprite toastPanel;
+    private TMP_FontAsset toastFont;
+
+    public void SetToastTheme(Sprite panel, TMP_FontAsset typeface)
+    {
+        toastPanel = panel;
+        toastFont = typeface;
+    }
+
     private Stack notifications;
     private Stack toasts;
     private GameObject root;
@@ -183,19 +192,24 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
         {
             // At most maxVisible readable toasts: the oldest starts fading as a new one arrives
             // (a previous one still fading out is dropped), so a burst never piles up.
-            while (entries.Count > stack.maxVisible) RemoveAt(stack, 0);
-            if (entries.Count == stack.maxVisible) entries[0].age = Mathf.Max(entries[0].age, stack.duration);
+            while (entries.Count >= stack.maxVisible) RemoveAt(stack, 0);
+            if (entries.Count == stack.maxVisible - 1 && entries.Count > 0) entries[0].age = Mathf.Max(entries[0].age, stack.duration - fadeDuration);
         }
         // Oldest first: every message is shown at least briefly before it is pushed out.
         else while (entries.Count >= stack.maxVisible) RemoveAt(stack, 0);
 
         RectTransform rect = CreateRect("Notification", stack.area);
         rect.anchorMin = rect.anchorMax = rect.pivot = stack.anchor;
-        ApplySprite(rect.gameObject.AddComponent<Image>(), notificationSprite);
+        ApplySprite(rect.gameObject.AddComponent<Image>(), stack == toasts && toastPanel ? toastPanel : notificationSprite);
         CanvasGroup group = rect.gameObject.AddComponent<CanvasGroup>();
         group.alpha = 0f;
         group.blocksRaycasts = group.interactable = false;
         TMP_Text text = CreateText("Text", rect, message, stack.fontSize);
+        if (stack == toasts && toastFont)
+        {
+            text.font = toastFont;
+            text.color = new Color32(114, 80, 54, 255);
+        }
         Stretch((RectTransform)text.transform);
         text.rectTransform.offsetMin = new Vector2(stack.insetX, stack.insetY);
         text.rectTransform.offsetMax = new Vector2(-stack.insetX, -stack.insetY);

@@ -18,6 +18,53 @@ public sealed class PlayerQuickbar : MonoBehaviour
     public ItemDefinition SelectedItem => GetSlotItem(selectedSlotIndex);
     public int SelectedQuantity => Inventory.GetQuantity(SelectedItem);
     private PlayerInventory Inventory => inventory != null ? inventory : (inventory = GetComponent<PlayerInventory>());
+    // The scene's authored slots. New games start empty; saves from before slots were saved load this layout.
+    private ItemDefinition[] authoredSlots;
+
+    private void Awake()
+    {
+        SnapshotAuthored();
+        Inventory.FirstAcquired += PlaceNewItem;
+    }
+
+    private void SnapshotAuthored()
+    {
+        if (authoredSlots != null) return;
+        if (slots == null || slots.Length != SlotCount) Array.Resize(ref slots, SlotCount);
+        authoredSlots = (ItemDefinition[])slots.Clone();
+    }
+
+    private void OnDestroy()
+    {
+        if (inventory != null) inventory.FirstAcquired -= PlaceNewItem;
+    }
+
+    // An item held for the first time takes the first empty slot. Assigned slots are never replaced; with all ten
+    // full it stays in the inventory only.
+    private void PlaceNewItem(ItemDefinition item)
+    {
+        if (item == null || Array.IndexOf(slots, item) >= 0) return;
+        int empty = Array.IndexOf(slots, null);
+        if (empty >= 0) AssignSlot(empty, item);
+    }
+
+    public ItemDefinition[] CaptureSlots() => (ItemDefinition[])slots.Clone();
+
+    // Load / new game. null = a save from before slots were saved: the scene's authored layout.
+    public void RestoreSlots(ItemDefinition[] saved)
+    {
+        SnapshotAuthored();
+        ItemDefinition[] source = saved ?? authoredSlots ?? new ItemDefinition[SlotCount];
+        for (int i = 0; i < SlotCount; i++) slots[i] = i < source.Length ? source[i] : null;
+        Changed?.Invoke();
+    }
+
+    public System.Collections.Generic.IEnumerable<ItemDefinition> AuthoredSlotItems()
+    {
+        SnapshotAuthored();
+        if (authoredSlots == null) yield break;
+        foreach (ItemDefinition item in authoredSlots) if (item != null) yield return item;
+    }
 
     private void OnValidate()
     {
@@ -51,11 +98,14 @@ public sealed class PlayerQuickbar : MonoBehaviour
         if (keyboard != null && keyboard.eKey.wasPressedThisFrame) TryUseSelected(notifyIfNotUsable: true);
     }
 
+    private static bool DevTestKeysEnabled => EcoDevMode.FreePlacement;
+
     // The village HUD invokes these test inputs while the quickbar is unlocked.
     internal string ReadInventoryTestKeys(PlayerInventory targetInventory)
     {
         Keyboard keyboard = Keyboard.current;
-        if (!Application.isFocused || keyboard == null || targetInventory == null) return null;
+        // Test grants only with DEV on (the forest DEV toggle), never in an ordinary game.
+        if (!DevTestKeysEnabled || !Application.isFocused || keyboard == null || targetInventory == null) return null;
         if (keyboard.tKey.wasPressedThisFrame)
             return TryConsumeSelected() ? "1개 차감 (테스트용)" : "차감 불가: 빈 슬롯 또는 재고 없음";
         if (keyboard.yKey.wasPressedThisFrame)

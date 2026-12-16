@@ -11,6 +11,12 @@ public sealed class GameSaveData
     // Added after v1 shipped. JsonUtility leaves it 0 when an older save has no "gold" field.
     public int gold;
     public ItemState[] inventory;
+    // Added after v1 shipped. Item binding id per quickbar slot ("" = empty), always 10 when written. Older saves have
+    // no field (null): they load the scene's authored slots, and every item in them counts as unlocked.
+    public string[] quickbarSlots;
+    // Added after v1 shipped. Items ever held (binding ids), so a slot of an item used up to 0 stays. Older saves:
+    // null, and what they hold (quantity > 0) counts as unlocked.
+    public string[] unlockedItems;
     public MissionState mission;
     public PlotState[] plots;
     public ChickenState[] chickens;
