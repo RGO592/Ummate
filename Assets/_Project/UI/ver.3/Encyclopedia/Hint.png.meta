@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 7a6dffb2faca776409eebea402a41d6a
+guid: abdb61fab39deee48b7367712b5bc93a
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -6432524813811789645
-    second: Encyclopedia_Bookmark_0
+      213: 5585235101267928744
+    second: Hint_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -52,7 +52,7 @@ TextureImporter:
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 100
-  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteBorder: {x: 111, y: 86, z: 117, w: 91}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
   alphaIsTransparency: 1
@@ -113,23 +113,23 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Encyclopedia_Bookmark_0
+      name: Hint_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 85
-        height: 77
+        width: 662
+        height: 407
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 3b0dcd743c41bb6a0800000000000000
-      internalID: -6432524813811789645
+      spriteID: 8a62e169bbdb28d40800000000000000
+      internalID: 5585235101267928744
       vertices: []
       indices: 
       edges: []
@@ -139,7 +139,7 @@ TextureImporter:
     physicsShape: []
     bones: []
     spriteID: 5e97eb03825dee720800000000000000
-    internalID: 0
+    internalID: 1537655665
     vertices: []
     indices: 
     edges: []
