@@ -113,7 +113,8 @@ public sealed class PlayerMovement : MonoBehaviour
             return;
         }
 
-        float x = (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f);
+        // Ctrl+D is the DEV toggle: D with Ctrl held does not walk right.
+        float x = (keyboard.dKey.isPressed && !EcoDevMode.CtrlHeld(keyboard) ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f);
         float z = (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f);
         moveInput = Vector2.ClampMagnitude(new Vector2(x, z), 1f);
         runHeld = keyboard.leftShiftKey.isPressed;

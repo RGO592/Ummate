@@ -2,7 +2,8 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// The designer button drives the same free-placement state used by the ecosystem.
+// Forest HUD: the designer DEV button is no longer an input (Ctrl+D toggles EcoDevMode). It stays only as a small,
+// non-clickable "DEV" badge shown while DEV is on, hidden while it is off.
 [DisallowMultipleComponent]
 public sealed class EcoDevToggleButton : MonoBehaviour
 {
@@ -11,46 +12,39 @@ public sealed class EcoDevToggleButton : MonoBehaviour
     private Button button;
     private TMP_Text label;
 
-    private void Awake() => EcoDevMode.SetFreePlacement(false);
-
     internal void Bind(DesignerGuideView view)
     {
-        UnwireButton();
         button = view.Developer;
         label = view.DeveloperLabel;
-        if (isActiveAndEnabled) WireButton();
         Refresh();
     }
 
     private void OnEnable()
     {
         EcoDevMode.Changed += Refresh;
-        WireButton();
         Refresh();
     }
 
-    private void OnDisable()
-    {
-        UnwireButton();
-        EcoDevMode.Changed -= Refresh;
-    }
+    private void OnDisable() => EcoDevMode.Changed -= Refresh;
 
-    private void WireButton()
+    private void Refresh() => ShowBadge(button, label, EcoDevMode.FreePlacement, onColor);
+
+    // Shared with the village GuideTooltip, which binds the same kind of button.
+    internal static void ShowBadge(Button button, TMP_Text label, bool on, Color onColor)
     {
         if (!button) return;
-        UnwireButton();
-        button.onClick.AddListener(EcoDevMode.ToggleFreePlacement);
-    }
-
-    private void UnwireButton()
-    {
-        if (button) button.onClick.RemoveListener(EcoDevMode.ToggleFreePlacement);
-    }
-
-    private void Refresh()
-    {
-        bool on = EcoDevMode.FreePlacement;
-        if (button && button.targetGraphic) button.targetGraphic.color = on ? onColor : offColor;
-        if (label) label.text = on ? "DEV\nON" : "DEV";
+        button.interactable = false;
+        button.transition = Selectable.Transition.None; // no greyed "disabled" tint
+        if (button.targetGraphic)
+        {
+            button.targetGraphic.raycastTarget = false;
+            button.targetGraphic.color = onColor;
+        }
+        if (label)
+        {
+            label.text = "DEV";
+            label.raycastTarget = false;
+        }
+        button.gameObject.SetActive(on);
     }
 }

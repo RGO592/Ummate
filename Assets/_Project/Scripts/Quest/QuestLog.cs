@@ -533,6 +533,52 @@ public sealed class QuestLog : MonoBehaviour
 
     // ---- Development ----
 
+    // DEV Ctrl+] (DesignerGameplayHud, DEV on only): one step of the current main quest, through the same steps a
+    // gameplay event takes in Apply: +1 on the first unfinished objective (a count objective, e.g. Q08 0/2, moves
+    // by one), the same toasts, and on the last step Complete + the normal next-quest start. Only quest progress
+    // changes: habitat records, items and facilities are never faked. Transition quests (Complete On Start) and
+    // quests already due finish through CompleteDueQuests, so this leaves them alone and nothing completes twice.
+    public bool DebugAdvanceCurrentMain()
+    {
+        Entry main = CurrentMain;
+        if (main == null || processing)
+        {
+            Debug.Log("[DEV] 진행할 퀘스트가 없습니다.", this);
+            return false;
+        }
+        if (main.Definition.CompleteOnStart || main.AllObjectivesDone)
+        {
+            Debug.Log($"[DEV] {main.Definition.Id}는 자동 완료 대기 중입니다.", this);
+            return false;
+        }
+        QuestDefinition.Objective[] objectives = main.Definition.Objectives;
+        int index = -1;
+        for (int i = 0; i < objectives.Length; i++)
+            if (!main.IsObjectiveDone(i)) { index = i; break; }
+        if (index < 0) return false;
+        processing = true;
+        try
+        {
+            bool sequential = main.Definition.SequentialObjectives;
+            int current = main.CurrentObjective;
+            main.Progress[index] = Mathf.Min(main.GetRequired(index), main.Progress[index] + 1);
+            QuestDefinition.Objective objective = objectives[index];
+            Debug.Log($"[DEV 퀘스트 진행] {main.Definition.Id} {objective?.id} {main.Progress[index]} / {main.GetRequired(index)}", this);
+            if (main.IsObjectiveDone(index))
+                PlayerFeedback.Toast($"퀘스트 목표 완료: {objective?.description} {main.Progress[index]} / {main.GetRequired(index)}");
+            if (main.AllObjectivesDone)
+            {
+                Complete(main);
+                ActivateEligible(grant: true, announce: true);
+            }
+            else if (sequential && main.CurrentObjective != current)
+                PlayerFeedback.NotifyUntilClick(objectives[main.CurrentObjective].startMessage);
+            NotifyChanged();
+            return true;
+        }
+        finally { processing = false; }
+    }
+
     // MissionDebugCube: finish the current main quest as if its objectives were done (rewards included).
     public void DebugCompleteCurrentMain()
     {

@@ -95,7 +95,8 @@ public sealed class DesignerGameplayHud : MonoBehaviour
         if (spiritGuide) spiritGuide.Bind(guide);
         if (forestDev) forestDev.Bind(guide);
         tip.gameObject.SetActive(farmGuide || spiritGuide);
-        dev.gameObject.SetActive(farmGuide || forestDev);
+        // The DEV button is only a badge now (Ctrl+D toggles): shown while DEV is on, hidden while it is off.
+        dev.gameObject.SetActive((farmGuide || forestDev) && EcoDevMode.FreePlacement);
         // Empty space and display-only art must pass through to camera and construction input.
         foreach (Graphic graphic in GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
         foreach (Button button in GetComponentsInChildren<Button>(true))
@@ -206,11 +207,30 @@ public sealed class DesignerGameplayHud : MonoBehaviour
 
     public void SelectSlot(int index) { if (CanSelect) quickbar.SelectSlot(index); }
 
+    // DEV Ctrl+]: one debug step of the current quest (QuestLog.DebugAdvanceCurrentMain). DEV off: nothing.
+    // Village and forest alike (no quickbar needed): only in plain gameplay, never while typing. StoreScene has no
+    // player movement, so it never fires there.
+    private bool CanAdvanceQuest => movement && movement.isActiveAndEnabled && (!spiritBuild || !spiritBuild.IsBuildMode) &&
+        SceneManager.GetActiveScene() == gameObject.scene && Application.isFocused && Time.timeScale > 0f &&
+        !SceneTransitionService.IsTraveling && !EcoDevMode.TextInputFocused;
+    private QuestLog questLog;
+    private void ReadQuestAdvanceShortcut()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (!EcoDevMode.FreePlacement || keyboard == null || !keyboard.rightBracketKey.wasPressedThisFrame ||
+            !EcoDevMode.CtrlHeld(keyboard) || !CanAdvanceQuest) return;
+        if (!questLog) questLog = FindAnyObjectByType<QuestLog>(FindObjectsInactive.Include);
+        if (questLog) questLog.DebugAdvanceCurrentMain();
+    }
+
     private void LateUpdate()
     {
+        // Ctrl+D: DEV on/off. Also while paused (LateUpdate runs at time scale 0); never while typing.
+        if (SceneManager.GetActiveScene() == gameObject.scene) EcoDevMode.ReadToggleShortcut();
         if (!ready) return;
         ShowQuickbar();
         cells.AnimateSelection();
+        ReadQuestAdvanceShortcut();
         if (SceneManager.GetActiveScene() == gameObject.scene && (!sleep || !sleep.IsSleeping))
             PlayerEnergy.ReadDebugKeys(energy);
         if (!spiritBuild && CanSelect) quickbar.ReadInventoryTestKeys(inventory);

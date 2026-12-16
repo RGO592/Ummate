@@ -32,7 +32,8 @@ public sealed class GuideTooltip : MonoBehaviour
     private bool expanded = true;
     private DesignerGuideView designerView;
     public GuideStep CurrentStep { get; private set; }
-    public bool DeveloperMode { get; private set; }
+    // The shared DEV state (EcoDevMode, Ctrl+D). Energy and the trading post read it through here.
+    public bool DeveloperMode => EcoDevMode.FreePlacement;
 
     private void Awake()
     {
@@ -42,11 +43,17 @@ public sealed class GuideTooltip : MonoBehaviour
 
     private void OnEnable()
     {
+        EcoDevMode.Changed += UpdateDeveloperView;
+        UpdateDeveloperView();
         WireButtons();
         nextRefresh = 0;
     }
 
-    private void OnDisable() => UnwireButtons();
+    private void OnDisable()
+    {
+        EcoDevMode.Changed -= UpdateDeveloperView;
+        UnwireButtons();
+    }
 
     internal void Bind(DesignerGuideView view)
     {
@@ -75,14 +82,12 @@ public sealed class GuideTooltip : MonoBehaviour
         UnwireButtons();
         if (closeButton != null) closeButton.onClick.AddListener(Close);
         if (openButton != null) openButton.onClick.AddListener(Open);
-        if (developerButton != null) developerButton.onClick.AddListener(ToggleDeveloper);
     }
 
     private void UnwireButtons()
     {
         if (closeButton != null) closeButton.onClick.RemoveListener(Close);
         if (openButton != null) openButton.onClick.RemoveListener(Open);
-        if (developerButton != null) developerButton.onClick.RemoveListener(ToggleDeveloper);
     }
 
     private void Update()
@@ -178,7 +183,7 @@ public sealed class GuideTooltip : MonoBehaviour
         if (tooltipPanel != null) tooltipPanel.SetActive(expanded);
         if (openButton != null) openButton.gameObject.SetActive(!expanded);
     }
-    public void ToggleDeveloper() { DeveloperMode = !DeveloperMode; UpdateDeveloperView(); }
+    public void ToggleDeveloper() => EcoDevMode.ToggleFreePlacement();
     private void UpdateDeveloperView()
     {
         if (mainTextArea != null)
@@ -190,9 +195,11 @@ public sealed class GuideTooltip : MonoBehaviour
         if (subTextArea != null) subTextArea.gameObject.SetActive(DeveloperMode);
         if (subText != null)
         {
-            subText.text = "개발용: T/Y로 선택 아이템 수량 조절\n기운 소비 없음";
+            subText.text = "개발용 (Ctrl+D 끄기): T/Y 수량 · Ctrl+] 퀘스트 진행\n기운 소비 없음";
             subText.gameObject.SetActive(DeveloperMode);
         }
-        if (developerLabel != null) developerLabel.text = DeveloperMode ? "DEV\nON" : "DEV";
+        // The DEV button is no longer an input: a small non-clickable "DEV" badge, shown only while DEV is on.
+        if (developerButton != null) EcoDevToggleButton.ShowBadge(developerButton, developerLabel, DeveloperMode, developerButton.targetGraphic ? developerButton.targetGraphic.color : Color.white);
+        else if (developerLabel != null) developerLabel.text = DeveloperMode ? "DEV" : "";
     }
 }

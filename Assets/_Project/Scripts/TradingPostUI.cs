@@ -29,6 +29,9 @@ public sealed class TradingPostUI : MonoBehaviour
     [SerializeField, Min(1), Tooltip("한 번에 구매할 수 있는 최대 수량.")]
     private int maxBuyQuantity = 99;
 
+    internal IReadOnlyList<ItemDefinition> BuyCatalog => buyCatalog;
+    internal int MaxBuyQuantity => maxBuyQuantity;
+
     private enum Tab { Sell, Buy }
     private static readonly Color TextColor = new Color(0.27f, 0.19f, 0.12f);
     private static readonly Color MutedColor = new Color(0.45f, 0.38f, 0.3f);
@@ -52,6 +55,27 @@ public sealed class TradingPostUI : MonoBehaviour
     private bool[] previouslyEnabled;
     private string message = "";
     private Tab tab;
+
+    internal static string Describe(TradeService.BuyResult result, ItemDefinition item, int quantity, int spent) =>
+        result switch
+        {
+            TradeService.BuyResult.Bought => $"{item.DisplayName} {quantity}개 구매: -{spent} G",
+            TradeService.BuyResult.NotEnoughGold => "골드가 부족합니다.",
+            TradeService.BuyResult.NotForSale => "구매할 수 없는 아이템입니다.",
+            TradeService.BuyResult.InventoryFull => "더 가질 수 없습니다.",
+            _ => "구매에 실패했습니다."
+        };
+
+    internal static string Describe(TradeService.SellResult result, ItemDefinition item, int quantity, int earned) =>
+        result switch
+        {
+            TradeService.SellResult.Sold => $"{item.DisplayName} {quantity}개 판매: +{earned} G",
+            TradeService.SellResult.NotEnoughItems => "보유 수량보다 많이 판매할 수 없습니다.",
+            TradeService.SellResult.NotSellable => "판매할 수 없는 아이템입니다.",
+            TradeService.SellResult.WalletFull => "골드를 더 받을 수 없습니다.",
+            TradeService.SellResult.Blocked => TradeService.LastBlockReason,
+            _ => "판매에 실패했습니다."
+        };
 
     public bool IsOpen { get; private set; }
 
@@ -126,15 +150,7 @@ public sealed class TradingPostUI : MonoBehaviour
     {
         if (!IsOpen) return;
         TradeService.SellResult result = TradeService.TrySell(inventory, wallet, item, quantity, out int earned);
-        message = result switch
-        {
-            TradeService.SellResult.Sold => $"{item.DisplayName} {quantity}개 판매: +{earned} G",
-            TradeService.SellResult.NotEnoughItems => "보유 수량보다 많이 판매할 수 없습니다.",
-            TradeService.SellResult.NotSellable => "판매할 수 없는 아이템입니다.",
-            TradeService.SellResult.WalletFull => "골드를 더 받을 수 없습니다.",
-            TradeService.SellResult.Blocked => TradeService.LastBlockReason,
-            _ => "판매에 실패했습니다."
-        };
+        message = Describe(result, item, quantity, earned);
         // The button's own sound replaces the generic click.
         AudioManager.Play(result == TradeService.SellResult.Sold ? GameSfx.Sell : GameSfx.ActionFail);
         if (result == TradeService.SellResult.Sold)
@@ -179,14 +195,7 @@ public sealed class TradingPostUI : MonoBehaviour
     {
         if (!IsOpen) return;
         TradeService.BuyResult result = TradeService.TryBuy(inventory, wallet, item, quantity, out int spent);
-        message = result switch
-        {
-            TradeService.BuyResult.Bought => $"{item.DisplayName} {quantity}개 구매: -{spent} G",
-            TradeService.BuyResult.NotEnoughGold => "골드가 부족합니다.",
-            TradeService.BuyResult.NotForSale => "구매할 수 없는 아이템입니다.",
-            TradeService.BuyResult.InventoryFull => "더 가질 수 없습니다.",
-            _ => "구매에 실패했습니다."
-        };
+        message = Describe(result, item, quantity, spent);
         AudioManager.Play(result == TradeService.BuyResult.Bought ? GameSfx.Buy : GameSfx.ActionFail);
         if (result == TradeService.BuyResult.Bought)
         {

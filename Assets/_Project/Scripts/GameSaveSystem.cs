@@ -265,11 +265,12 @@ public sealed class GameSaveSystem : MonoBehaviour
     }
     private void Start()
     {
-        Debug.Log($"저장 폴더: {Application.persistentDataPath}\nF8: 새 게임 (자동 저장 칸 초기화) / F9: 이어하기 (가장 최근 저장)\n시작 방식을 선택한 뒤 취침하면 자동 저장 칸에 저장됩니다.", this);
+        Debug.Log($"저장 폴더: {Application.persistentDataPath}\nDEV(Ctrl+D) 중 F8: 새 게임 (자동 저장 칸 초기화) / F9: 이어하기 (가장 최근 저장)\n시작 방식을 선택한 뒤 취침하면 자동 저장 칸에 저장됩니다.", this);
     }
     private void Update()
     {
-        if (!Application.isFocused || Keyboard.current == null) return;
+        // Test keys: DEV on only (Ctrl+D). F8 would wipe the auto slot from an ordinary game.
+        if (!EcoDevMode.FreePlacement || !Application.isFocused || Keyboard.current == null) return;
         if (Keyboard.current.f8Key.wasPressedThisFrame) NewGame();
         else if (Keyboard.current.f9Key.wasPressedThisFrame) ContinueGame();
     }
