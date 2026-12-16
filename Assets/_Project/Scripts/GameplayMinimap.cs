@@ -42,7 +42,7 @@ public sealed class GameplayMinimap : MonoBehaviour
         var frame = Rect("Minimap", transform);
         frame.anchorMin = frame.anchorMax = frame.pivot = Vector2.one;
         frame.sizeDelta = new Vector2(136, 136);
-        frame.anchoredPosition = new Vector2(-14, -84);
+        frame.anchoredPosition = new Vector2(-14, -143);
         var border = frame.gameObject.AddComponent<Image>();
         border.color = new Color32(123, 89, 61, 255);
         var button = frame.gameObject.AddComponent<Button>();

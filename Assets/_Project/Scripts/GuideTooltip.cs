@@ -26,7 +26,6 @@ public sealed class GuideTooltip : MonoBehaviour
     [SerializeField, Min(1)] private float charactersPerSecond = 35f;
     [SerializeField, Min(0.05f)] private float refreshInterval = 0.18f;
     [SerializeField] private float mainTextOffset = 0f;
-    [SerializeField] private float developerMainTextOffset = 18f;
     private float nextRefresh, visibleCharacters;
     private string displayedMessage;
     private bool expanded = true;
@@ -43,7 +42,6 @@ public sealed class GuideTooltip : MonoBehaviour
 
     private void OnEnable()
     {
-        EcoDevMode.Changed += UpdateDeveloperView;
         UpdateDeveloperView();
         WireButtons();
         nextRefresh = 0;
@@ -51,7 +49,6 @@ public sealed class GuideTooltip : MonoBehaviour
 
     private void OnDisable()
     {
-        EcoDevMode.Changed -= UpdateDeveloperView;
         UnwireButtons();
     }
 
@@ -66,8 +63,7 @@ public sealed class GuideTooltip : MonoBehaviour
         subTextArea = view.SubArea;
         closeButton = view.Close;
         openButton = view.Reopen;
-        developerButton = view.Developer;
-        developerLabel = view.DeveloperLabel;
+        view.FitMessage(displayedMessage);
         if (isActiveAndEnabled) WireButtons();
         SetExpanded(expanded);
         UpdateDeveloperView();
@@ -116,6 +112,7 @@ public sealed class GuideTooltip : MonoBehaviour
         // Polling, toggling DEV, and reopening must not restart the same sentence.
         if (message == displayedMessage) return;
         displayedMessage = message;
+        designerView?.FitMessage(message);
         mainText.text = message;
         visibleCharacters = 0;
         mainText.maxVisibleCharacters = 0;
@@ -180,26 +177,21 @@ public sealed class GuideTooltip : MonoBehaviour
     private void SetExpanded(bool value)
     {
         expanded = value;
+        if (designerView != null)
+        {
+            designerView.SetExpanded(value);
+            return;
+        }
         if (tooltipPanel != null) tooltipPanel.SetActive(expanded);
         if (openButton != null) openButton.gameObject.SetActive(!expanded);
     }
     public void ToggleDeveloper() => EcoDevMode.ToggleFreePlacement();
     private void UpdateDeveloperView()
     {
-        if (mainTextArea != null)
-        {
-            Vector2 origin = designerView != null ? designerView.MainPosition : new Vector2(0f, mainTextOffset);
-            if (DeveloperMode && designerView == null) origin.y += developerMainTextOffset - mainTextOffset;
-            mainTextArea.anchoredPosition = origin;
-        }
-        if (subTextArea != null) subTextArea.gameObject.SetActive(DeveloperMode);
-        if (subText != null)
-        {
-            subText.text = "개발용 (Ctrl+D 끄기): T/Y 수량 · Ctrl+] 퀘스트 진행\n기운 소비 없음";
-            subText.gameObject.SetActive(DeveloperMode);
-        }
-        // The DEV button is no longer an input: a small non-clickable "DEV" badge, shown only while DEV is on.
-        if (developerButton != null) EcoDevToggleButton.ShowBadge(developerButton, developerLabel, DeveloperMode, developerButton.targetGraphic ? developerButton.targetGraphic.color : Color.white);
-        else if (developerLabel != null) developerLabel.text = DeveloperMode ? "DEV" : "";
+        if (mainTextArea) mainTextArea.anchoredPosition = designerView != null ? designerView.MainPosition : new Vector2(0f, mainTextOffset);
+        if (subTextArea) subTextArea.gameObject.SetActive(false);
+        if (subText) subText.gameObject.SetActive(false);
+        if (developerButton) developerButton.gameObject.SetActive(false);
+        if (developerLabel) developerLabel.gameObject.SetActive(false);
     }
 }

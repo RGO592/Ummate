@@ -6,11 +6,14 @@ using UnityEngine.UI;
 internal sealed class DesignerGuideView
 {
     public readonly RectTransform Panel, MainArea, SubArea;
-    public readonly TMP_Text MainText, SubText, DeveloperLabel;
-    public readonly Button Close, Reopen, Developer;
+    public readonly TMP_Text MainText, SubText;
+    public readonly Button Close, Reopen;
     public readonly Vector2 MainPosition;
 
-    private DesignerGuideView(Transform root, Button developer)
+    private readonly Image collapsedHeader;
+    private readonly float panelHeight, contentHeight;
+
+    private DesignerGuideView(Transform root)
     {
         Panel = root.Find("TooltipPanel") as RectTransform;
         MainArea = Panel?.Find("MainTextArea") as RectTransform;
@@ -28,27 +31,46 @@ internal sealed class DesignerGuideView
             header.anchorMax = Panel.anchorMax;
             header.pivot = Panel.pivot;
             header.anchoredPosition = Panel.anchoredPosition;
-            header.sizeDelta = new Vector2(Panel.sizeDelta.x, 34f);
-            var background = header.GetComponent<Image>();
+            header.sizeDelta = new Vector2(Panel.sizeDelta.x, 25f);
+            header.localScale = Panel.localScale;
+            collapsedHeader = header.GetComponent<Image>();
             var source = Panel.GetComponent<Image>();
-            background.sprite = source.sprite;
-            background.type = source.type;
-            background.color = source.color;
-            background.raycastTarget = false;
+            collapsedHeader.sprite = source.sprite;
+            collapsedHeader.type = source.type;
+            collapsedHeader.pixelsPerUnitMultiplier = source.pixelsPerUnitMultiplier;
+            collapsedHeader.color = source.color;
+            collapsedHeader.raycastTarget = false;
             title.transform.SetParent(header, false);
             Panel.Find("TipIcon")?.SetParent(header, false);
             CollapsibleMissionUI.PlaceHeaderButton(Close, header, true, title.color, .4f);
             CollapsibleMissionUI.PlaceHeaderButton(Reopen, header, false, title.color, .4f);
         }
-        Developer = developer;
-        DeveloperLabel = developer.GetComponentInChildren<TMP_Text>(true);
+        panelHeight = Panel ? Panel.sizeDelta.y : 0f;
+        contentHeight = MainArea ? MainArea.sizeDelta.y : 0f;
+        if (SubArea) SubArea.gameObject.SetActive(false);
         MainPosition = MainArea ? MainArea.anchoredPosition : Vector2.zero;
     }
 
-    public static DesignerGuideView Find(Transform root, Button developer)
+    public void SetExpanded(bool expanded)
     {
-        if (!root || !developer) return null;
-        var view = new DesignerGuideView(root, developer);
-        return view.MainText && view.SubText && view.Close && view.Reopen && view.DeveloperLabel ? view : null;
+        Panel.gameObject.SetActive(expanded);
+        collapsedHeader.enabled = !expanded;
+        Close.gameObject.SetActive(expanded);
+        Reopen.gameObject.SetActive(!expanded);
+    }
+
+    public void FitMessage(string message)
+    {
+        float textHeight = MainText.GetPreferredValues(message ?? "", MainArea.rect.width - 8f, Mathf.Infinity).y;
+        float extra = Mathf.Max(0, Mathf.Ceil(textHeight + 4f) - contentHeight);
+        MainArea.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, contentHeight + extra);
+        Panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, panelHeight + extra);
+    }
+
+    public static DesignerGuideView Find(Transform root)
+    {
+        if (!root) return null;
+        var view = new DesignerGuideView(root);
+        return view.MainText && view.Close && view.Reopen ? view : null;
     }
 }

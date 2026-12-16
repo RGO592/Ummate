@@ -10,6 +10,8 @@ public sealed class DesignerGameplayHud : MonoBehaviour
 {
     private TMP_Text date, gold, energyText;
     private Image gauge;
+    public Button InventoryButton { get; private set; }
+    public Button QuestButton { get; private set; }
     private QuickbarIconSet designerIcons, fallbackIcons;
     private DesignerQuickbar cells;
     private SpiritCommonHUD spiritGuide;
@@ -41,62 +43,45 @@ public sealed class DesignerGameplayHud : MonoBehaviour
         energyText = Find<TMP_Text>("ProfilePanel/Image/Stamina_bar/PercentageText");
         var emptyGauge = Find<Image>("ProfilePanel/Image/Stamina_bar_blank");
         var menu = Find<Button>("MenuButton");
-        var dev = Find<Button>("DeveloperButton");
+        InventoryButton = Find<Button>("InventoryButton");
+        QuestButton = Find<Button>("EncyclopediaButton");
+        transform.Find("DeveloperButton")?.gameObject.SetActive(false);
         var tip = transform.Find("GuideTooltip");
-        var guide = DesignerGuideView.Find(tip, dev);
-        if (!date || !gold || !gauge || !energyText || !emptyGauge || !menu || guide == null) return false;
+        var guide = DesignerGuideView.Find(tip);
+        if (!date || !gold || !gauge || !energyText || !emptyGauge || !menu ||
+            !InventoryButton || !QuestButton || guide == null) return false;
         cells = new DesignerQuickbar(this, guide.MainText);
         if (!cells.Bind(transform.Find("Panel"))) return false;
 
         ReinforcePanel(guide.Panel);
+        var feedback = GameplayUI.Local<PlayerFeedbackUI>(scene);
+        if (feedback) feedback.SetToastTheme(guide.Panel.GetComponent<Image>(), guide.MainText);
         fallbackIcons = icons;
         designerIcons = Resources.Load<QuickbarIconSet>("DesignerItemIcons");
         movement = GameplayUI.Local<PlayerMovement>(scene);
         spiritBuild = GameplayUI.Local<SpiritBuildModeController>(scene);
         sleep = GameplayUI.Local<SleepTransition>(scene);
         // The supplied fill is sized to its 85/100 example. Use the empty track as the 100% frame.
+        // Compensate for the parent moving so the number stays just above the bar.
+        energyText.rectTransform.anchoredPosition += gauge.rectTransform.anchoredPosition - emptyGauge.rectTransform.anchoredPosition;
         gauge.rectTransform.anchoredPosition = emptyGauge.rectTransform.anchoredPosition;
         gauge.rectTransform.sizeDelta = emptyGauge.rectTransform.sizeDelta;
         gauge.type = Image.Type.Filled;
         gauge.fillMethod = Image.FillMethod.Horizontal;
         gauge.fillOrigin = (int)Image.OriginHorizontal.Left;
         gauge.preserveAspect = false;
-        // The example number was right-aligned in a 200x50 box outside this 143x20 track.
-        RectTransform number = energyText.rectTransform;
-        number.anchorMin = Vector2.zero;
-        number.anchorMax = Vector2.one;
-        number.offsetMin = new Vector2(8f, 0);
-        number.offsetMax = new Vector2(-8f, 0);
-        energyText.margin = Vector4.zero;
-        energyText.alignment = TextAlignmentOptions.Center;
-        // Give the digits the same dark surface over both filled and empty sections.
-        var plate = new GameObject("EnergyNumberBackground", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-        plate.rectTransform.SetParent(number.parent, false);
-        plate.rectTransform.SetSiblingIndex(number.GetSiblingIndex());
-        plate.rectTransform.sizeDelta = new Vector2(73f, 19f);
-        plate.sprite = emptyGauge.sprite;
-        plate.color = new Color32(25, 18, 22, 255);
-        plate.raycastTarget = false;
-        energyText.color = Color.white;
-        energyText.fontSize = 18f;
-        energyText.fontStyle |= FontStyles.Bold;
         PinCorner(transform.Find("ProfilePanel") as RectTransform, Vector2.up);
         PinCorner(transform.Find("CurrencyPanel") as RectTransform, Vector2.one);
-        // The game has no character-level system. Keep the illustrated profile without its sample badge.
-        transform.Find("ProfilePanel/Image (1)")?.gameObject.SetActive(false);
+        PinCorner(transform.Find("MissionUI_3") as RectTransform, Vector2.up);
         // Sleep and plot status are shown by their scene controllers.
         transform.Find("SleepOverlay")?.gameObject.SetActive(false);
         transform.Find("FarmPlotStatusPanel")?.gameObject.SetActive(false);
         menu.onClick.AddListener(openMenu);
         var farmGuide = GameplayUI.Local<GuideTooltip>(scene);
         spiritGuide = GameplayUI.Local<SpiritCommonHUD>(scene);
-        var forestDev = GameplayUI.Local<EcoDevToggleButton>(scene);
         if (farmGuide) farmGuide.Bind(guide);
         if (spiritGuide) spiritGuide.Bind(guide);
-        if (forestDev) forestDev.Bind(guide);
         tip.gameObject.SetActive(farmGuide || spiritGuide);
-        // The DEV button is only a badge now (Ctrl+D toggles): shown while DEV is on, hidden while it is off.
-        dev.gameObject.SetActive((farmGuide || forestDev) && EcoDevMode.FreePlacement);
         // Empty space and display-only art must pass through to camera and construction input.
         foreach (Graphic graphic in GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
         foreach (Button button in GetComponentsInChildren<Button>(true))
@@ -190,13 +175,16 @@ public sealed class DesignerGameplayHud : MonoBehaviour
     private void DrawSlots()
     {
         cells.Draw(quickbar, inventory);
-        ShowQuickbar();
+        ShowExploreControls();
     }
 
-    private void ShowQuickbar()
+    private void ShowExploreControls()
     {
-        bool show = quickbar && inventory && (!spiritBuild || !spiritBuild.IsBuildMode);
+        // The ecosystem build bar owns the bottom row, including the cancel/remove buttons.
+        bool show = !spiritBuild || !spiritBuild.IsBuildMode;
         if (cells.Panel.activeSelf != show) cells.Panel.SetActive(show);
+        if (InventoryButton.gameObject.activeSelf != show) InventoryButton.gameObject.SetActive(show);
+        if (QuestButton.gameObject.activeSelf != show) QuestButton.gameObject.SetActive(show);
     }
 
     private bool CanSelect => quickbar && quickbar.enabled && movement && movement.isActiveAndEnabled &&
@@ -228,7 +216,7 @@ public sealed class DesignerGameplayHud : MonoBehaviour
         // Ctrl+D: DEV on/off. Also while paused (LateUpdate runs at time scale 0); never while typing.
         if (SceneManager.GetActiveScene() == gameObject.scene) EcoDevMode.ReadToggleShortcut();
         if (!ready) return;
-        ShowQuickbar();
+        ShowExploreControls();
         cells.AnimateSelection();
         ReadQuestAdvanceShortcut();
         if (SceneManager.GetActiveScene() == gameObject.scene && (!sleep || !sleep.IsSleeping))

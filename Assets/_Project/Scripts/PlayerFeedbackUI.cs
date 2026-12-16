@@ -80,13 +80,38 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
         public bool glide; // Toasts slide to their new slot and let the oldest fade out instead of vanishing.
     }
 
-    private Sprite toastPanel;
-    private TMP_FontAsset toastFont;
+    private Image toastPanel;
+    private TMP_Text toastStyle;
+    private SpiritBuildModeController spiritBuild;
 
-    public void SetToastTheme(Sprite panel, TMP_FontAsset typeface)
+    public void SetToastTheme(Image panel, TMP_Text label)
     {
         toastPanel = panel;
-        toastFont = typeface;
+        toastStyle = label;
+        spiritBuild = GameplayUI.Local<SpiritBuildModeController>(gameObject.scene);
+        // A quest can announce itself before the scene's shared HUD finishes binding.
+        if (toasts == null || toasts.entries.Count == 0) return;
+        foreach (Entry entry in toasts.entries)
+        {
+            TMP_Text text = entry.rect.GetComponentInChildren<TMP_Text>(true);
+            StyleToast(entry.rect.GetComponent<Image>(), text);
+            SizeEntry(toasts, text, entry.rect);
+        }
+        Layout(toasts, snapNewest: true);
+    }
+
+    private void StyleToast(Image background, TMP_Text label)
+    {
+        if (!toastPanel || !toastStyle) return;
+        background.sprite = toastPanel.sprite;
+        background.type = toastPanel.type;
+        background.pixelsPerUnitMultiplier = toastPanel.pixelsPerUnitMultiplier;
+        background.color = toastPanel.color;
+        if (!background.GetComponent<Shadow>()) DesignerGameplayHud.ReinforcePanel(background.transform);
+        label.font = toastStyle.font;
+        label.fontSharedMaterial = toastStyle.fontSharedMaterial;
+        label.fontStyle = toastStyle.fontStyle;
+        label.color = toastStyle.color;
     }
 
     private Stack notifications;
@@ -142,6 +167,12 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
     private void LateUpdate()
     {
         RefreshPrompt();
+        if (spiritBuild && toasts.entries.Count > 0)
+        {
+            // Clear the build bar and status line while the ecosystem tools are open.
+            float bottom = spiritBuild.IsBuildMode ? 246f : 128f;
+            toasts.area.anchoredPosition = new Vector2(-toastRightOffset, Mathf.Max(toastBottomOffset, bottom));
+        }
         Age(notifications, Time.unscaledDeltaTime);
         Age(toasts, Time.unscaledDeltaTime);
         FadeInUntilClick(Time.unscaledDeltaTime);
@@ -200,28 +231,30 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
 
         RectTransform rect = CreateRect("Notification", stack.area);
         rect.anchorMin = rect.anchorMax = rect.pivot = stack.anchor;
-        ApplySprite(rect.gameObject.AddComponent<Image>(), stack == toasts && toastPanel ? toastPanel : notificationSprite);
+        var background = rect.gameObject.AddComponent<Image>();
+        ApplySprite(background, notificationSprite);
         CanvasGroup group = rect.gameObject.AddComponent<CanvasGroup>();
         group.alpha = 0f;
         group.blocksRaycasts = group.interactable = false;
         TMP_Text text = CreateText("Text", rect, message, stack.fontSize);
-        if (stack == toasts && toastFont)
-        {
-            text.font = toastFont;
-            text.color = new Color32(114, 80, 54, 255);
-        }
+        if (stack == toasts) StyleToast(background, text);
         Stretch((RectTransform)text.transform);
         text.rectTransform.offsetMin = new Vector2(stack.insetX, stack.insetY);
         text.rectTransform.offsetMax = new Vector2(-stack.insetX, -stack.insetY);
         text.alignment = stack.alignment;
         text.textWrappingMode = TextWrappingModes.Normal;
         text.overflowMode = TextOverflowModes.Overflow;
-        // Typical short feedback fits one or two lines. Measure instead of clipping
-        // unusually long notices: the same fixed width can grow vertically if necessary.
-        float textHeight = text.GetPreferredValues(message, stack.width - stack.insetX * 2f, Mathf.Infinity).y;
-        rect.sizeDelta = new Vector2(stack.width, Mathf.Max(stack.minHeight, Mathf.Ceil(textHeight) + stack.insetY * 2f));
+        SizeEntry(stack, text, rect);
         entries.Add(new Entry { rect = rect, group = group, message = message });
         Layout(stack, snapNewest: true);
+    }
+
+    private static void SizeEntry(Stack stack, TMP_Text text, RectTransform rect)
+    {
+        // Typical short feedback fits one or two lines. Measure instead of clipping
+        // unusually long notices: the same fixed width can grow vertically if necessary.
+        float textHeight = text.GetPreferredValues(text.text, stack.width - stack.insetX * 2f, Mathf.Infinity).y;
+        rect.sizeDelta = new Vector2(stack.width, Mathf.Max(stack.minHeight, Mathf.Ceil(textHeight) + stack.insetY * 2f));
     }
 
     private void Age(Stack stack, float deltaTime)
@@ -380,7 +413,7 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
         // Bottom-right toast column, above the quickbar (which spans x 23–77 %, y 16–100) and clear of it.
         RectTransform toastArea = CreateRect("Toasts", root.transform);
         toastArea.anchorMin = toastArea.anchorMax = toastArea.pivot = new Vector2(1f, 0f);
-        toastArea.anchoredPosition = new Vector2(-toastRightOffset, toastBottomOffset);
+        toastArea.anchoredPosition = new Vector2(-toastRightOffset, Mathf.Max(toastBottomOffset, 128f));
         toasts = new Stack
         {
             area = toastArea, width = ToastWidth, minHeight = ToastMinHeight, fontSize = ToastFontSize,

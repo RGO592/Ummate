@@ -22,9 +22,9 @@ public sealed class SpiritCommonHUD : MonoBehaviour
     {
         UnwireButtons();
         view = designerView;
+        view.FitMessage(displayedTip);
         if (isActiveAndEnabled) WireButtons();
         SetExpanded(expanded);
-        RefreshDeveloperView();
         view.MainText.text = displayedTip ?? "";
         view.MainText.maxVisibleCharacters = Mathf.FloorToInt(visibleCharacters);
         RefreshTip();
@@ -40,16 +40,13 @@ public sealed class SpiritCommonHUD : MonoBehaviour
 
     private void OnEnable()
     {
-        EcoDevMode.Changed += RefreshDeveloperView;
         WireButtons();
         BindQuests(quests);
-        RefreshDeveloperView();
     }
 
     private void OnDisable()
     {
         UnwireButtons();
-        EcoDevMode.Changed -= RefreshDeveloperView;
         if (quests) quests.Changed -= RefreshQuest;
     }
 
@@ -73,8 +70,7 @@ public sealed class SpiritCommonHUD : MonoBehaviour
     private void SetExpanded(bool value)
     {
         expanded = value;
-        if (view?.Panel) view.Panel.gameObject.SetActive(value);
-        if (view?.Reopen) view.Reopen.gameObject.SetActive(!value);
+        view?.SetExpanded(value);
     }
 
     private void RefreshQuest()
@@ -108,18 +104,9 @@ public sealed class SpiritCommonHUD : MonoBehaviour
         string message = CurrentTip();
         if (displayedTip == message) return;
         displayedTip = message;
+        view.FitMessage(message);
         view.MainText.text = message;
         visibleCharacters = 0;
         view.MainText.maxVisibleCharacters = 0;
-    }
-
-    private void RefreshDeveloperView()
-    {
-        if (!view?.MainArea) return;
-        bool freePlacement = EcoDevMode.FreePlacement;
-        view.MainArea.anchoredPosition = view.MainPosition;
-        view.SubArea.gameObject.SetActive(freePlacement);
-        view.SubText.gameObject.SetActive(freePlacement);
-        view.SubText.text = "개발용: 환경물 무료·즉시 배치\n기운 소비 없음";
     }
 }

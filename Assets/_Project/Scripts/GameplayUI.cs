@@ -15,7 +15,7 @@ public sealed class GameplayUI : MonoBehaviour
     [SerializeField] private Sprite journalCover, journalPages, journalBookmark, journalClose;
     [SerializeField] private TMPro.TMP_FontAsset journalTitleFont, journalBodyFont;
 
-    [SerializeField] private Sprite mapMarker, toastPanel;
+    [SerializeField] private Sprite mapMarker;
     private GameplayMinimap minimap;
     private QuestWindow quest;
     private PauseMenu pause;
@@ -87,8 +87,11 @@ public sealed class GameplayUI : MonoBehaviour
         journal.BindBook(journalCover, journalPages, journalBookmark, journalClose, journalTitleFont, journalBodyFont);
         pause.BindDesignerMenu(menu.gameObject, inventory.Open, journal.Open, quest.Open);
 
-        var feedback = Local<PlayerFeedbackUI>(scene);
-        if (feedback) feedback.SetToastTheme(toastPanel, journalBodyFont);
+        display.InventoryButton.onClick.AddListener(inventory.Open);
+        display.QuestButton.onClick.AddListener(() =>
+        {
+            if (CanOpenInventory() && !inventory.IsOpen) quest.Open();
+        });
         Transform map = transform.Find("Map_PopupCanvas");
         if (map && quest.PlayerBody)
         {
