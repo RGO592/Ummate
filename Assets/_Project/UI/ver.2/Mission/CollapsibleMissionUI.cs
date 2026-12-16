@@ -16,6 +16,7 @@ public sealed class CollapsibleMissionUI : MonoBehaviour
     private TMP_Text title, tip, guideText;
     private TMP_Text[] rows;
     private Transform[] checkboxes;
+    private Image[] completionFlowers;
     private Vector2[] rowPositions, checkPositions;
     private Vector3[] checkScales;
     private string questTip;
@@ -60,6 +61,7 @@ public sealed class CollapsibleMissionUI : MonoBehaviour
         DesignerGameplayHud.ReinforcePanel(panel.transform);
         rows = new TMP_Text[list.childCount];
         checkboxes = new Transform[rows.Length];
+        completionFlowers = new Image[rows.Length];
         rowPositions = new Vector2[rows.Length];
         checkPositions = new Vector2[rows.Length];
         checkScales = new Vector3[rows.Length];
@@ -67,6 +69,7 @@ public sealed class CollapsibleMissionUI : MonoBehaviour
         {
             rows[i] = list.GetChild(i).GetComponent<TMP_Text>();
             checkboxes[i] = checks.GetChild(i);
+            completionFlowers[i] = checkboxes[i].Find("icon").GetComponent<Image>();
             RectTransform rect = rows[i].rectTransform;
             float y = rect.anchoredPosition.y;
             rect.anchorMin = new Vector2(0, .5f);
@@ -141,10 +144,11 @@ public sealed class CollapsibleMissionUI : MonoBehaviour
             bool visible = main != null && index < main.ObjectiveCount;
             rows[row].gameObject.SetActive(visible);
             checkboxes[row].gameObject.SetActive(visible);
+            // The prefab keeps each icon object active and disables the Image on unchecked rows.
+            completionFlowers[row].enabled = visible && main.IsObjectiveDone(index);
             if (!visible) continue;
             visibleGoals++;
             rows[row].text = $"{main.Definition.Objectives[index].description}  ({main.GetProgress(index)}/{main.GetRequired(index)})";
-            checkboxes[row].GetChild(0).gameObject.SetActive(main.IsObjectiveDone(index));
             index++;
         }
         RefreshTip();

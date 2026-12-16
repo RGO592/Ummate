@@ -82,6 +82,9 @@ internal sealed class DesignerQuickbar
         {
             Cell cell = cells[i];
             ItemDefinition item = quickbar ? quickbar.GetSlotItem(i) : null;
+            // Only items the player has held at least once: a never-acquired item shows no icon, name or quantity
+            // (an empty frame with its key number). Acquired items stay, even at 0.
+            if (item && (!inventory || !inventory.IsUnlocked(item))) item = null;
             cell.frame.sprite = quickbar && quickbar.SelectedSlotIndex == i ? selected : normal;
             Sprite sprite = hud.GetItemIcon(item);
             cell.icon.sprite = sprite;

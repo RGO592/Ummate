@@ -34,6 +34,18 @@ public sealed class PlayerQuickbar : MonoBehaviour
         authoredSlots = (ItemDefinition[])slots.Clone();
     }
 
+    // Direct scene Play (no save applied): the authored sample slots are not acquired items. Drop every slot item
+    // never held so the bar starts empty and first acquisitions fill it from the front, as in a new game. Legacy
+    // saves still restore the authored layout from the snapshot taken in Awake; loads that ran first are untouched
+    // (their slot items are all unlocked).
+    private void Start()
+    {
+        bool cleared = false;
+        for (int i = 0; i < slots.Length; i++)
+            if (slots[i] != null && !Inventory.IsUnlocked(slots[i])) { slots[i] = null; cleared = true; }
+        if (cleared) Changed?.Invoke();
+    }
+
     private void OnDestroy()
     {
         if (inventory != null) inventory.FirstAcquired -= PlaceNewItem;
