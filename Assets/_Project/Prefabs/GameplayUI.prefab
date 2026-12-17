@@ -34635,6 +34635,8 @@ MonoBehaviour:
   journalTitleFont: {fileID: 11400000, guid: 14fb9003d80502a4a9995f1cdedd12d8, type: 2}
   journalBodyFont: {fileID: 11400000, guid: b7507e486a19eb747bf78548aea98bf4, type: 2}
   mapMarker: {fileID: 21300000, guid: b6b60655c6d244044a4a4aae58c5d158, type: 3}
+  villageMap: {fileID: 21300000, guid: 4ee3043bfa714797b764a20a903674e0, type: 3}
+  forestPathMap: {fileID: 21300000, guid: fd2b215c32124a40a072a87bb7ea8709, type: 3}
 --- !u!1 &537687309
 GameObject:
   m_ObjectHideFlags: 0

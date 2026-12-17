@@ -8,6 +8,39 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
+// Reveal TMP characters after layout so wrapping and rich text stay stable.
+internal sealed class DialogueTypewriter
+{
+    private TMP_Text label;
+    private int length;
+    private float started;
+    public bool IsTyping => label && label.maxVisibleCharacters < length;
+
+    public void Begin(TMP_Text target, string text)
+    {
+        label = target;
+        label.text = text ?? "";
+        label.maxVisibleCharacters = int.MaxValue;
+        label.ForceMeshUpdate(true);
+        length = label.textInfo.characterCount;
+        started = Time.unscaledTime;
+        label.maxVisibleCharacters = 0;
+    }
+
+    public void Tick()
+    {
+        if (IsTyping)
+            label.maxVisibleCharacters = Mathf.Min(length, Mathf.FloorToInt((Time.unscaledTime - started) * 40f));
+    }
+
+    public bool Complete()
+    {
+        if (!IsTyping) return false;
+        label.maxVisibleCharacters = length;
+        return true;
+    }
+}
+
 // Shared talk box for story NPCs (guide cat, shopkeeper, neighbours) and the player's own lines, plus a small
 // choice panel (the cauldron). One overlay kept across scenes, so the store scene can use it too.
 // The look is borrowed from the village HUD's guide tooltip (panel sprite and font) when that HUD is loaded.
@@ -36,7 +69,8 @@ public sealed class StoryDialogue : MonoBehaviour
     private TMP_Text speaker, body, hint, choiceTitle;
     private readonly List<GameObject> choiceRows = new List<GameObject>();
     private bool styled, advance, choosing;
-    private float shownAt;
+    private readonly DialogueTypewriter writer = new DialogueTypewriter();
+    private int shownFrame;
 
     public static bool IsOpen => instance != null && instance.canvas != null && instance.canvas.enabled;
 
@@ -85,7 +119,7 @@ public sealed class StoryDialogue : MonoBehaviour
         view.choicePanel.gameObject.SetActive(true);
         view.canvas.enabled = true;
         view.choosing = true;
-        view.choiceTitle.text = title;
+        view.writer.Begin(view.choiceTitle, title);
         foreach (GameObject row in view.choiceRows) Destroy(row);
         view.choiceRows.Clear();
         for (int i = 0; i <= choices.Count; i++)
@@ -109,8 +143,9 @@ public sealed class StoryDialogue : MonoBehaviour
     {
         speaker.text = line.speaker ?? "";
         speaker.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(line.speaker));
-        body.text = line.text;
-        shownAt = Time.unscaledTime;
+        writer.Begin(body, line.text);
+        hint.text = "클릭 / F  전체 보기";
+        shownFrame = Time.frameCount;
     }
 
     // A talk that failed midway must not leave the full-screen click blocker up.
@@ -129,6 +164,7 @@ public sealed class StoryDialogue : MonoBehaviour
     private void Update()
     {
         if (!IsOpen) return;
+        writer.Tick();
         if (choosing)
         {
             if (UIEscape.WasPressed)
@@ -138,13 +174,17 @@ public sealed class StoryDialogue : MonoBehaviour
             }
             return;
         }
-        if (Time.unscaledTime - shownAt < 0.2f) return;
+        if (!writer.IsTyping) hint.text = "클릭 / F ▶";
+        if (Time.frameCount == shownFrame) return;
         Keyboard keyboard = Keyboard.current;
         Mouse mouse = Mouse.current;
         if ((mouse != null && mouse.leftButton.wasPressedThisFrame) ||
             (keyboard != null && (keyboard.fKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame ||
                                   keyboard.enterKey.wasPressedThisFrame)))
-            advance = true;
+        {
+            if (writer.Complete()) hint.text = "클릭 / F ▶";
+            else advance = true;
+        }
     }
 
     // ---- Layout ----

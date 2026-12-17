@@ -39,6 +39,12 @@ public sealed class VillageWalkableArea : MonoBehaviour
             if ((!house && !fence && !round && n != "SM_Bench" && n != "SM_Board" && n != "SM_Stop")
                 || model.GetComponentInChildren<Collider>()) continue;
 
+            if (n == "SM_Stop")
+            {
+                AddStopWalls(model);
+                continue;
+            }
+
             Vector3 axis = Vector3.ProjectOnPlane(model.right, Vector3.up);
             Quaternion yaw = Quaternion.LookRotation(axis.sqrMagnitude > .1f ? axis : Vector3.forward);
             Bounds bounds = ModelBounds(model, yaw);
@@ -80,6 +86,26 @@ public sealed class VillageWalkableArea : MonoBehaviour
                 }
             }
         }
+    }
+
+    private void AddStopWalls(Transform model)
+    {
+        // SM_Stop is Z-up in the source mesh. Its stairs project well beyond
+        // the side walls, so the full mesh bounds would block the west road.
+        var rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(model.up, Vector3.up));
+        var scale = model.lossyScale;
+        void Wall(string name, float left, float right, float front, float back)
+        {
+            var offset = new Vector3((left + right) * .5f * scale.x, 1.5f,
+                                     (front + back) * .5f * scale.y);
+            Box(name, model.position + rotation * offset, rotation,
+                new Vector3((right - left) * scale.x, 3.6f, (back - front) * scale.y));
+        }
+
+        // Footprints in model units, facing the building from the stairs.
+        Wall("SM_Stop_LeftWing", -.45f, -.14f, -.095f, .27f);
+        Wall("SM_Stop_Main", -.14f, .33f, -.145f, .34f);
+        Wall("SM_Stop_RightWing", .33f, .46f, -.06f, .24f);
     }
 
     private void AddTreeTrunks()

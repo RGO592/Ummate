@@ -42,20 +42,18 @@ internal sealed class DesignerQuestPopup
         description = Label("Qeust Tip");
         objectives = Label("Qeust Tip (1)");
         rewards = Object.Instantiate(objectives, paper);
-        SetBox(description, new Vector2(213, 116), new Vector2(565, 103));
-        SetBox(objectives, new Vector2(212, 3), new Vector2(557, 86));
-        SetBox(rewards, new Vector2(212, -216), new Vector2(557, 95));
-        // Keep the authored headings above their respective text blocks.
-        ((RectTransform)paper.Find("category")).anchoredPosition = new Vector2(-20, 59);
-        ((RectTransform)paper.Find("category (1)")).anchoredPosition = new Vector2(-20, -136);
-        if (tutorial)
-        {
-            // The title of the record is printed in the sprite. Leave its upper half clear.
-            SetBox(description, new Vector2(224, 77), new Vector2(490, 32));
-            description.alignment = TextAlignmentOptions.Center;
-            ((RectTransform)paper.Find("category")).anchoredPosition = new Vector2(-20, 6);
-            objectives.rectTransform.anchoredPosition = new Vector2(212, -50);
-        }
+        SetBox(title, new Vector2(263, 262), new Vector2(504, 49));
+        SetBox(status, new Vector2(263, 212), new Vector2(504, 32));
+        title.alignment = status.alignment = TextAlignmentOptions.MidlineLeft;
+        // The scroll artwork includes the book and heading in its upper half.
+        // Only the lower half is available for description text.
+        DetailList(description, "Description", new Vector2(224, 78), new Vector2(476, 55));
+        description.alignment = TextAlignmentOptions.Top;
+        description.fontSize = 19;
+        ((RectTransform)paper.Find("category")).anchoredPosition = new Vector2(-20, 8);
+        ((RectTransform)paper.Find("category (1)")).anchoredPosition = new Vector2(-20, -144);
+        DetailList(objectives, "Objectives", new Vector2(214, -66), new Vector2(560, 96));
+        DetailList(rewards, "Rewards", new Vector2(164, -224), new Vector2(460, 105));
         Transform active = paper.Find("category (2)"), completed = paper.Find("category (3)");
         ((RectTransform)completed).anchoredPosition = ((RectTransform)active).anchoredPosition + Vector2.right * 195;
         Connect(active, () => Switch(QuestStatus.Active));
@@ -95,6 +93,33 @@ internal sealed class DesignerQuestPopup
     }
 
     private TMP_Text Label(string path) => paper.Find(path).GetComponent<TMP_Text>();
+
+    private void DetailList(TMP_Text label, string name, Vector2 position, Vector2 size)
+    {
+        var area = Rect(name, paper);
+        area.anchoredPosition = position;
+        area.sizeDelta = size;
+        area.gameObject.AddComponent<RectMask2D>();
+        area.gameObject.AddComponent<Image>().color = Color.clear;
+        var scroll = area.gameObject.AddComponent<ScrollRect>();
+        scroll.viewport = area;
+        scroll.horizontal = false;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 35;
+        var content = label.rectTransform;
+        content.SetParent(area, false);
+        content.anchorMin = new Vector2(0, 1);
+        content.anchorMax = Vector2.one;
+        content.pivot = new Vector2(.5f, 1);
+        content.sizeDelta = content.anchoredPosition = Vector2.zero;
+        label.margin = Vector4.zero;
+        label.enableAutoSizing = false;
+        label.fontSize = 21;
+        label.alignment = TextAlignmentOptions.TopLeft;
+        label.textWrappingMode = TextWrappingModes.Normal;
+        label.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        scroll.content = content;
+    }
 
     private static void SetBox(TMP_Text label, Vector2 position, Vector2 size)
     {
@@ -149,6 +174,7 @@ internal sealed class DesignerQuestPopup
 
     private void ShowTutorialCard()
     {
+        ResetDetails();
         bool active = tab == QuestStatus.Active;
         empty.gameObject.SetActive(!active);
         empty.text = "완료한 퀘스트가 없습니다.";
@@ -166,14 +192,30 @@ internal sealed class DesignerQuestPopup
         var row = (RectTransform)Object.Instantiate(template, list, false);
         row.anchorMin = row.anchorMax = new Vector2(.5f, 1);
         row.anchoredPosition = new Vector2(364, -226 - index * 67);
-        row.Find("Text (TMP)").GetComponent<TMP_Text>().text = name;
-        row.Find("GameObject/Text (TMP)").GetComponent<TMP_Text>().text = state;
+        var rowTitle = row.Find("Text (TMP)").GetComponent<TMP_Text>();
+        var badge = row.Find("GameObject/Text (TMP)").GetComponent<TMP_Text>();
+        SetBox(rowTitle, new Vector2(-383, 192), new Vector2(235, 48));
+        SetBox(badge, new Vector2(-218, 192), new Vector2(62, 38));
+        rowTitle.alignment = TextAlignmentOptions.MidlineLeft;
+        badge.alignment = TextAlignmentOptions.Center;
+        rowTitle.text = name;
+        badge.text = state;
         row.gameObject.SetActive(true);
         return row;
     }
 
+    private void ResetDetails()
+    {
+        foreach (var label in new[] { description, objectives, rewards })
+        {
+            label.rectTransform.parent.GetComponent<ScrollRect>().StopMovement();
+            label.rectTransform.anchoredPosition = Vector2.zero;
+        }
+    }
+
     private void ShowDetails()
     {
+        ResetDetails();
         title.text = selected?.Definition.Title ?? "";
         status.text = selected == null ? "" : tab == QuestStatus.Active ? "[진행 중]" : "[완료]";
         description.text = selected?.Definition.Description ?? "";

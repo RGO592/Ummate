@@ -19,6 +19,7 @@ public sealed class TutorialHud : MonoBehaviour
     private HabitatJournalUI journal;
     private GameplayMinimap map;
     private RectTransform minimap;
+    private Button skipButton;
     private CanvasGroup promptGroup;
     private RectTransform strip;
     private TMP_Text message;
@@ -53,11 +54,30 @@ public sealed class TutorialHud : MonoBehaviour
 
     private void OnDisable()
     {
+        ReleaseDialogue();
+    }
+
+    private void ReleaseDialogue()
+    {
         if (nero) nero.TalkRequested -= OnTalk;
         if (speaking) StoryDialogue.Abort();
         talkLock?.Dispose();
         talkLock = null;
         speaking = false;
+    }
+
+    private void SkipTutorial()
+    {
+        if (!isActiveAndEnabled || SceneTransitionService.IsTraveling) return;
+        ReleaseDialogue();
+        StopAllCoroutines();
+        if (inventory.IsOpen) inventory.Close();
+        if (journal.IsOpen) journal.Close();
+        if (quest.IsOpen) quest.Close();
+        if (map && map.IsOpen) map.Close();
+        ShowStep(10);
+        exit.enabled = true;
+        destination.GetComponent<SceneTransitionTrigger>().TravelToDestination();
     }
 
     private IEnumerator Say(params Line[] lines)
@@ -191,6 +211,20 @@ public sealed class TutorialHud : MonoBehaviour
 
         var sample = hud.Find("GuideTooltip/TooltipPanel");
         var guide = sample.Find("MainTextArea/MainText").GetComponent<TMP_Text>();
+        var skip = Panel("SkipTutorial", overlay.transform, sample.GetComponent<Image>());
+        skip.anchorMin = skip.anchorMax = skip.pivot = new Vector2(0, 1);
+        skip.anchoredPosition = new Vector2(18, -18);
+        skip.sizeDelta = new Vector2(190, 46);
+        // Keep the button above the dialogue's full-screen click blocker.
+        var skipCanvas = skip.gameObject.AddComponent<Canvas>();
+        skipCanvas.overrideSorting = true;
+        skipCanvas.sortingOrder = 310;
+        skip.gameObject.AddComponent<GraphicRaycaster>();
+        skipButton = skip.gameObject.AddComponent<Button>();
+        skipButton.targetGraphic = skip.GetComponent<Image>();
+        skipButton.targetGraphic.raycastTarget = true;
+        skipButton.onClick.AddListener(SkipTutorial);
+        Label(skip, guide).text = "튜토리얼 건너뛰기";
         var key = hud.Find("Panel/SlotRow/QuickSlotCell_01/Visual/KeyBackground").GetComponent<Image>();
         strip = Panel("TutorialPrompt", overlay.transform, sample.GetComponent<Image>());
         strip.anchorMin = strip.anchorMax = new Vector2(.5f, 0);
@@ -279,6 +313,7 @@ public sealed class TutorialHud : MonoBehaviour
     private void LateUpdate()
     {
         if (!promptGroup) return;
+        skipButton.gameObject.SetActive(!SceneTransitionService.IsTraveling);
         bool popup = inventory.IsOpen || journal.IsOpen || quest.IsOpen || (map && map.IsOpen);
         bool inRange = Step == 3 && quest.PlayerBody.GetComponent<PlayerInteractor>().FindTarget() == nero;
         bool covered = inRange || SceneTransitionService.IsTraveling || StoryDialogue.IsOpen || PlayerFeedback.CurrentUntilClick != null;

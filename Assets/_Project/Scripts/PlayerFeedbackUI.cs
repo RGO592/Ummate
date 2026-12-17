@@ -190,6 +190,7 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
     private RectTransform untilClickPanel;
     private CanvasGroup untilClickGroup;
     private TMP_Text untilClickText;
+    private readonly DialogueTypewriter storyWriter = new DialogueTypewriter();
     private GameObject clickBlocker;
     // Every live until-click blocker. It only swallows left clicks meant for the world (hex placement, picks);
     // CameraFollow lets the wheel zoom and right-drag pitch pass through it, as through no UI at all.
@@ -404,9 +405,10 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
         bool show = message != null;
         if (show && (!untilClickPanel.gameObject.activeSelf || untilClickText.text != message))
         {
-            untilClickText.text = message;
+            untilClickPanel.gameObject.SetActive(true);
             float textHeight = untilClickText.GetPreferredValues(message, NotificationWidth - TextInsetX * 2f, Mathf.Infinity).y;
             untilClickPanel.sizeDelta = new Vector2(NotificationWidth, Mathf.Max(EntryHeight, Mathf.Ceil(textHeight) + TextInsetY * 2f));
+            storyWriter.Begin(untilClickText, message);
             untilClickAge = 0f;
             untilClickGroup.alpha = 0f;
         }
@@ -431,6 +433,7 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
         }
         if (mouse == null || !mouse.leftButton.wasPressedThisFrame || !PointerOnBlocker(mouse.position.ReadValue())) return;
         waitingForRelease = true;
+        if (storyWriter.Complete()) return;
         PlayerFeedback.DismissUntilClick();
     }
 
@@ -447,7 +450,9 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
 
     private void FadeInUntilClick(float deltaTime)
     {
-        if (untilClickPanel == null || !untilClickPanel.gameObject.activeSelf || untilClickGroup.alpha >= 1f) return;
+        if (untilClickPanel == null || !untilClickPanel.gameObject.activeSelf) return;
+        storyWriter.Tick();
+        if (untilClickGroup.alpha >= 1f) return;
         untilClickAge += deltaTime;
         untilClickGroup.alpha = Mathf.Clamp01(untilClickAge / FadeInDuration);
     }

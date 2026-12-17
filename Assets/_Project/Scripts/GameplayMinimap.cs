@@ -8,7 +8,10 @@ using UnityEngine.InputSystem;
 public sealed class GameplayMinimap : MonoBehaviour
 {
     private TutorialHud tutorial;
-    private RectTransform destinationDot;
+    private VillageBuildModeController villageBuild;
+    private bool village;
+    private RectTransform regionPlayer;
+    private Action<bool> selectRegion;
     private Camera mapCamera;
     private RenderTexture texture;
     private Rigidbody player;
@@ -19,10 +22,12 @@ public sealed class GameplayMinimap : MonoBehaviour
     private IDisposable inputLease;
     public bool IsOpen => inputLease != null;
 
-    public void Bind(Rigidbody body, Transform map, Sprite marker, Transform closeTemplate,
+    public void Bind(Rigidbody body, Transform map, Sprite marker, Sprite villageMap, Sprite forestPathMap, Transform closeTemplate,
         Func<bool> available, Func<IDisposable> acquire)
     {
         tutorial = GameplayUI.Local<TutorialHud>(gameObject.scene);
+        village = gameObject.scene.name == "FarmLayout_WorkScene";
+        if (village) villageBuild = GameplayUI.Local<VillageBuildModeController>(gameObject.scene);
         player = body;
         popup = map.gameObject;
         popup.SetActive(false);
@@ -54,7 +59,7 @@ public sealed class GameplayMinimap : MonoBehaviour
         button.onClick.AddListener(Open);
         DrawMap(frame, 130, marker);
         var area = map.Find("Popup_Background/Map Image");
-        DrawMap(area, 545, marker);
+        if (!village && !tutorial) DrawMap(area, 545, marker);
         var canvas = map.GetComponent<Canvas>();
         canvas.overrideSorting = true;
         canvas.sortingOrder = 250;
@@ -69,7 +74,7 @@ public sealed class GameplayMinimap : MonoBehaviour
         closeButton.targetGraphic = close.GetComponentInChildren<Image>(true);
         closeButton.targetGraphic.raycastTarget = true;
         closeButton.onClick.AddListener(Close);
-        if (tutorial)
+        if (tutorial || village)
         {
             var selected = map.Find("L_button/Select");
             selected.Find("Text (TMP)").GetComponent<TMPro.TMP_Text>().text = "숲길";
@@ -78,13 +83,7 @@ public sealed class GameplayMinimap : MonoBehaviour
             var icon = goal.Find("icon").GetComponent<Image>();
             var forestIcon = selected.Find("icon").GetComponent<Image>();
             (forestIcon.sprite, icon.sprite) = (icon.sprite, forestIcon.sprite);
-            destinationDot = Rect("PracticeGround", area.Find("Terrain"));
-            destinationDot.sizeDelta = Vector2.one * 44;
-            var image = destinationDot.gameObject.AddComponent<Image>();
-            image.sprite = icon.sprite;
-            image.preserveAspect = true;
-            image.raycastTarget = false;
-            BindTutorialRegions(area, selected, goal);
+            BindRegions(area, selected, goal, tutorial ? tutorial.VillageMap : villageMap, forestPathMap, marker);
         }
         else if (gameObject.scene.name == "SpiritGridScene")
         {
@@ -99,18 +98,30 @@ public sealed class GameplayMinimap : MonoBehaviour
         Follow();
     }
 
-    private void BindTutorialRegions(Transform area, Transform forest, Transform village)
+    private static RectTransform MapPin(string name, Transform parent, Sprite sprite)
+    {
+        var pin = Rect(name, parent);
+        pin.sizeDelta = Vector2.one * 44;
+        var image = pin.gameObject.AddComponent<Image>();
+        image.sprite = sprite;
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        return pin;
+    }
+
+    private void BindRegions(Transform area, Transform forest, Transform villageRow, Sprite villageArt, Sprite forestArt, Sprite marker)
     {
         var decorations = popup.transform.Find("Decoration");
         if (decorations)
             foreach (var graphic in decorations.GetComponentsInChildren<Graphic>(true))
                 graphic.raycastTarget = false;
-        var live = area.Find("Terrain").gameObject;
-        var illustration = area.GetComponent<Image>();
-        illustration.sprite = tutorial.VillageMap;
-        illustration.preserveAspect = true;
-        illustration.color = Color.white;
+        area.GetComponent<Image>().enabled = false;
+        var sheet = Rect("RegionMap", area);
+        var size = ((RectTransform)area).rect.size;
+        var illustration = sheet.gameObject.AddComponent<Image>();
         illustration.raycastTarget = false;
+        regionPlayer = MapPin("Player", sheet, marker);
+        regionPlayer.pivot = new Vector2(.5f, 0);
 
         Button RegionButton(Transform row)
         {
@@ -122,28 +133,30 @@ public sealed class GameplayMinimap : MonoBehaviour
         }
 
         var forestButton = RegionButton(forest);
-        var villageButton = RegionButton(village);
+        var villageButton = RegionButton(villageRow);
         var active = forestButton.image.sprite;
         var idle = villageButton.image.sprite;
         var forestLabel = forest.Find("Text (TMP)").GetComponent<TMPro.TMP_Text>();
-        var villageLabel = village.Find("Text (TMP)").GetComponent<TMPro.TMP_Text>();
+        var villageLabel = villageRow.Find("Text (TMP)").GetComponent<TMPro.TMP_Text>();
         float activeSize = forestLabel.fontSize, idleSize = villageLabel.fontSize;
 
         void SelectRegion(bool showVillage)
         {
-            live.SetActive(!showVillage);
-            illustration.enabled = showVillage;
+            Sprite art = showVillage ? villageArt : forestArt;
+            illustration.sprite = art;
+            sheet.sizeDelta = art.rect.size * Mathf.Min(size.x / art.rect.width, size.y / art.rect.height);
+            regionPlayer.gameObject.SetActive(showVillage == village);
             forestButton.image.sprite = showVillage ? idle : active;
             villageButton.image.sprite = showVillage ? active : idle;
             forest.Find("icon (1)").gameObject.SetActive(!showVillage);
-            village.Find("icon (1)").gameObject.SetActive(showVillage);
+            villageRow.Find("icon (1)").gameObject.SetActive(showVillage);
             forestLabel.fontSize = showVillage ? idleSize : activeSize;
             villageLabel.fontSize = showVillage ? activeSize : idleSize;
         }
 
         forestButton.onClick.AddListener(() => SelectRegion(false));
         villageButton.onClick.AddListener(() => SelectRegion(true));
-        SelectRegion(true);
+        selectRegion = SelectRegion;
     }
 
     private static RectTransform Rect(string name, Transform parent)
@@ -180,7 +193,10 @@ public sealed class GameplayMinimap : MonoBehaviour
     private void Open()
     {
         if (!isActiveAndEnabled || !player || IsOpen || !canOpen()) return;
+        if (village && (PrologueSequence.IsPlaying || StoryDialogue.IsOpen ||
+            PlayerFeedback.CurrentUntilClick != null || (villageBuild && villageBuild.IsBuildMode))) return;
         inputLease = lockInput();
+        selectRegion?.Invoke(true);
         popup.SetActive(true);
     }
 
@@ -195,7 +211,7 @@ public sealed class GameplayMinimap : MonoBehaviour
     private void LateUpdate()
     {
         Follow();
-        if (tutorial && !SceneTransitionService.IsTraveling && !StoryDialogue.IsOpen &&
+        if ((tutorial || village) && !SceneTransitionService.IsTraveling && !StoryDialogue.IsOpen &&
             Application.isFocused && Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame)
         {
             if (IsOpen) Close(); else Open();
@@ -207,12 +223,23 @@ public sealed class GameplayMinimap : MonoBehaviour
     {
         if (!player || !mapCamera) return;
         mapCamera.transform.position = new Vector3(player.position.x, 80, player.position.z);
-        if (destinationDot && tutorial.Destination)
+        if (regionPlayer && IsOpen && regionPlayer.gameObject.activeSelf)
         {
-            Vector3 delta = tutorial.Destination.position - player.position;
-            float width = ((RectTransform)destinationDot.parent).rect.width;
-            var offset = new Vector2(delta.x, delta.z) * (width / (2f * mapCamera.orthographicSize));
-            destinationDot.anchoredPosition = Vector2.ClampMagnitude(offset, width * .45f);
+            // Illustration pixels measured from the top left. Calibrate to the
+            // fountain and west, east and south bridges in FarmLayout_WorkScene.
+            Vector3 p = player.position;
+            float across = p.x / (p.x < 0 ? 41.26f : 32.88f);
+            float x = 848f + across * (p.x < 0 ? 442f : 362f);
+            float y = 450f - p.z * (210f / 21.81f)
+                - Mathf.Clamp01(Mathf.Abs(across)) * (p.x < 0 ? 32.6f : 23.7f);
+            // Forest clearing (x=8), bridge (x=60) and eastern exit (x=67).
+            var uv = village ? new Vector2(x / 1740f, 1f - y / 904f)
+                : new Vector2(.06f + (p.x - 8f) * (.756f / 52f), .5f + p.z * .029f);
+            var bounds = ((RectTransform)regionPlayer.parent).rect;
+            var pin = regionPlayer.sizeDelta;
+            regionPlayer.anchoredPosition = new Vector2(
+                Mathf.Clamp((uv.x - .5f) * bounds.width, bounds.xMin + pin.x / 2, bounds.xMax - pin.x / 2),
+                Mathf.Clamp((uv.y - .5f) * bounds.height, bounds.yMin, bounds.yMax - pin.y));
         }
         var direction = new Vector2(player.linearVelocity.x, player.linearVelocity.z);
         if (direction.sqrMagnitude < .01f) return;

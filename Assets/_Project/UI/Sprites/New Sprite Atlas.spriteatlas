@@ -161,6 +161,7 @@ SpriteAtlas:
     - 33d4b71b9bb1d254a87af9b58dac8063: 21300000
     - 7c41ad1be8b37f14097864da0addbece: 21300000
     - 578ce62b00cbd9f439146b47ed368e3e: 21300000
+    - 4ee3043bfa714797b764a20a903674e0: 21300000
     - 80a7837b5642e4445833f063831e647d: 21300000
     - b1f4148b89c98584a968c57e3f89eb09: 21300000
     - cb67e5bb9f465d644ad2ae59c37d066f: 21300000
@@ -170,6 +171,7 @@ SpriteAtlas:
     - 4412730ca044e5041aa9fcb8c9aa315d: 21300000
     - 9597b22c29714864cb80b11a219e60ba: 21300000
     - 5809b64c6956351478903aff5f5a42cc: 21300000
+    - fd2b215c32124a40a072a87bb7ea8709: 21300000
     - e8d7165cc9b9f6146af4f66dface6c2d: 21300000
     - 9e4079acf2731724b9e67b95435cbdee: 21300000
     - e9db39fc6dd6558488c73c780d8bd219: 21300000
@@ -283,6 +285,7 @@ SpriteAtlas:
   - {fileID: 21300000, guid: 33d4b71b9bb1d254a87af9b58dac8063, type: 3}
   - {fileID: 21300000, guid: 7c41ad1be8b37f14097864da0addbece, type: 3}
   - {fileID: 21300000, guid: 578ce62b00cbd9f439146b47ed368e3e, type: 3}
+  - {fileID: 21300000, guid: 4ee3043bfa714797b764a20a903674e0, type: 3}
   - {fileID: 21300000, guid: 80a7837b5642e4445833f063831e647d, type: 3}
   - {fileID: 21300000, guid: b1f4148b89c98584a968c57e3f89eb09, type: 3}
   - {fileID: 21300000, guid: cb67e5bb9f465d644ad2ae59c37d066f, type: 3}
@@ -292,6 +295,7 @@ SpriteAtlas:
   - {fileID: 21300000, guid: 4412730ca044e5041aa9fcb8c9aa315d, type: 3}
   - {fileID: 21300000, guid: 9597b22c29714864cb80b11a219e60ba, type: 3}
   - {fileID: 21300000, guid: 5809b64c6956351478903aff5f5a42cc, type: 3}
+  - {fileID: 21300000, guid: fd2b215c32124a40a072a87bb7ea8709, type: 3}
   - {fileID: 21300000, guid: e8d7165cc9b9f6146af4f66dface6c2d, type: 3}
   - {fileID: 21300000, guid: 9e4079acf2731724b9e67b95435cbdee, type: 3}
   - {fileID: 21300000, guid: e9db39fc6dd6558488c73c780d8bd219, type: 3}
@@ -404,6 +408,7 @@ SpriteAtlas:
   - Background
   - "\uC67C\uCABD\uC0C1\uB2E8_\uAF43"
   - Menu_2
+  - VillageMap
   - Squirrel
   - "\uB3D9\uBB3C_\uCE78"
   - back
@@ -413,6 +418,7 @@ SpriteAtlas:
   - "\uBBF8\uC5F4\uB9BC"
   - back
   - "\uD558\uB2E8_\uC67C"
+  - ForestPathMap
   - "Desert fox_\uC2E4\uB8E8\uC5E3"
   - Menu_Decoration4
   - background

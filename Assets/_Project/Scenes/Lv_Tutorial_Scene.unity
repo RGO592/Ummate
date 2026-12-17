@@ -8657,7 +8657,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::SceneTransitionTrigger
   targetScene: FarmLayout_WorkScene
-  targetSpawnPointId: ForestNatureToVillage
+  targetSpawnPointId: TutorialToVillage
   localSpawnPoint: {fileID: 8241000782}
   useFade: 1
   fadeDuration: 0.3

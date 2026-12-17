@@ -16,6 +16,8 @@ public sealed class GameplayUI : MonoBehaviour
     [SerializeField] private TMPro.TMP_FontAsset journalTitleFont, journalBodyFont;
 
     [SerializeField] private Sprite mapMarker;
+    [SerializeField] private Sprite villageMap;
+    [SerializeField] private Sprite forestPathMap;
     private GameplayMinimap minimap;
     private QuestWindow quest;
     private PauseMenu pause;
@@ -97,7 +99,7 @@ public sealed class GameplayUI : MonoBehaviour
         if (map && quest.PlayerBody)
         {
             minimap = hud.gameObject.AddComponent<GameplayMinimap>();
-            minimap.Bind(quest.PlayerBody, map, mapMarker, book.Find("CloseButton"),
+            minimap.Bind(quest.PlayerBody, map, mapMarker, villageMap, forestPathMap, book.Find("CloseButton"),
                 () => CanOpenInventory() && !inventory.IsOpen && (tutorial || quest.enabled), LockInventoryInput);
         }
 
