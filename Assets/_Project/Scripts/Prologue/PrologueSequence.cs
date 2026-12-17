@@ -1,22 +1,21 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// New-game intro: comic prologue (자료/프롤로그) then the heroine's monologue (자료/대화일러스트).
+// New-game intro: the comic leads directly into the tutorial.
 // Own prefab + overlay Canvas (Resources/Prologue/PrologueSequence, built by PrologueAssetBuilder); it never
 // touches GameplayUI. Started only by MainMenuController after GameSaveSystem.NewGame() succeeds, so
 // Continue/Load never plays it and nothing is saved about it.
 // While it plays: game time is paused (Time.timeScale = 0), the scene's input components and gameplay
 // windows are disabled, and every other Canvas below the travel curtain is hidden. Everything is restored
-// and this object destroyed when the last line is dismissed.
+// and this object destroyed when the last cut is dismissed.
 // Layout: CanvasScaler 1920x1080 (Expand) + a centered 1920x1080 "Stage" RectTransform; each cut is a
-// cropped sprite at its authored pixel position, so the page keeps its composition at any resolution.
+// sprite at its authored pixel position, so the page keeps its composition at any resolution.
 [DisallowMultipleComponent]
 public sealed class PrologueSequence : MonoBehaviour
 {
@@ -29,14 +28,6 @@ public sealed class PrologueSequence : MonoBehaviour
         [Tooltip("Clears the previous page's cuts before this one appears.")]
         public bool newPage;
         public CutMotion motion;
-    }
-
-    [Serializable]
-    public sealed class Line
-    {
-        [TextArea(2, 4)] public string text;
-        public Sprite illustration;
-        public Vector2 illustrationPosition;
     }
 
     public const string ResourcePath = "Prologue/PrologueSequence";
@@ -52,18 +43,12 @@ public sealed class PrologueSequence : MonoBehaviour
     [SerializeField] private CanvasGroup rootGroup;
     [SerializeField] private CanvasGroup comicGroup;
     [SerializeField] private Cut[] cuts = new Cut[0];
-    [SerializeField] private CanvasGroup dialogueGroup;
-    [SerializeField] private Image illustration;
-    [SerializeField] private TMP_Text dialogueText;
-    [SerializeField] private RectTransform nextArrow;
-    [SerializeField] private Line[] lines = new Line[0];
+    [SerializeField] private Sprite skipBackground;
+    [SerializeField] private TMP_FontAsset skipFont;
     [SerializeField, Min(0f)] private float fadeSeconds = 0.35f;
     [SerializeField, Min(0f)] private float slideSeconds = 0.7f;
     [SerializeField, Min(0f)] private float pageFadeSeconds = 0.3f;
-    [SerializeField, Min(1f)] private float charactersPerSecond = 40f;
     [SerializeField, Min(0f)] private float inputDebounceSeconds = 0.25f;
-    [SerializeField] private float arrowBobPixels = 8f;
-    [SerializeField] private float arrowBobSpeed = 4f;
     [Header("Skip")]
     [SerializeField] private bool showSkipButton = true;
     [SerializeField] private string skipLabel = "건너뛰기";
@@ -74,7 +59,6 @@ public sealed class PrologueSequence : MonoBehaviour
     private Scene gameplayScene;
     private float previousTimeScale = 1f;
     private float nextInputTime;
-    private Vector2 arrowBase;
     private readonly List<Behaviour> disabledBehaviours = new List<Behaviour>();
     private readonly List<Canvas> hiddenCanvases = new List<Canvas>();
     private readonly List<int> revealedOnPage = new List<int>();
@@ -120,16 +104,6 @@ public sealed class PrologueSequence : MonoBehaviour
             cutHomes[i] = cuts[i].target.anchoredPosition;
             cuts[i].target.gameObject.SetActive(false);
         }
-        if (dialogueGroup != null)
-        {
-            dialogueGroup.alpha = 0f;
-            dialogueGroup.gameObject.SetActive(false);
-        }
-        if (nextArrow != null)
-        {
-            arrowBase = nextArrow.anchoredPosition;
-            nextArrow.gameObject.SetActive(false);
-        }
         if (comicGroup != null) comicGroup.alpha = 1f;
         if (rootGroup != null) rootGroup.alpha = 1f;
         if (showSkipButton) BuildSkipButton();
@@ -166,22 +140,6 @@ public sealed class PrologueSequence : MonoBehaviour
             SnapAnimations();
         }
 
-        yield return Fade(comicGroup, 1f, 0f, pageFadeSeconds);
-        if (comicGroup != null) comicGroup.gameObject.SetActive(false);
-
-        if (dialogueGroup != null && lines.Length > 0)
-        {
-            dialogueGroup.gameObject.SetActive(true);
-            ShowLine(0, 0);
-            yield return Fade(dialogueGroup, 0f, 1f, pageFadeSeconds);
-            for (int i = 0; i < lines.Length; i++)
-            {
-                yield return TypeLine(i);
-                yield return WaitForAdvance(showArrow: true);
-            }
-        }
-
-        yield return Fade(rootGroup, 1f, 0f, pageFadeSeconds);
         Finish();
     }
 
@@ -260,73 +218,9 @@ public sealed class PrologueSequence : MonoBehaviour
         animations.Clear();
     }
 
-    private void ShowLine(int index, int visibleCharacters)
+    private IEnumerator WaitForAdvance()
     {
-        Line line = lines[index];
-        if (illustration != null)
-        {
-            illustration.enabled = line.illustration != null;
-            if (line.illustration != null && illustration.sprite != line.illustration)
-            {
-                illustration.sprite = line.illustration;
-                illustration.SetNativeSize();
-                illustration.rectTransform.anchoredPosition = line.illustrationPosition;
-            }
-        }
-        if (dialogueText != null)
-        {
-            dialogueText.text = KeepWordsTogether(line.text);
-            dialogueText.maxVisibleCharacters = visibleCharacters;
-        }
-    }
-
-    // TMP may break Hangul between any two syllables ("도/왔는걸"); <nobr> per word keeps line breaks at the
-    // spaces the writer put in, without changing the text or the project-wide TMP line-breaking settings.
-    private static string KeepWordsTogether(string text) =>
-        string.IsNullOrEmpty(text) ? text : Regex.Replace(text, @"\S+", "<nobr>$0</nobr>");
-
-    private IEnumerator TypeLine(int index)
-    {
-        ShowLine(index, 0);
-        if (dialogueText == null) yield break;
-        dialogueText.ForceMeshUpdate();
-        int total = dialogueText.textInfo.characterCount;
-        for (float shown = 0f; shown < total; shown += charactersPerSecond * Time.unscaledDeltaTime)
-        {
-            if (AdvancePressed()) break; // First press completes the line, the next one advances.
-            dialogueText.maxVisibleCharacters = Mathf.FloorToInt(shown);
-            yield return null;
-        }
-        dialogueText.maxVisibleCharacters = int.MaxValue;
-    }
-
-    private IEnumerator WaitForAdvance(bool showArrow = false)
-    {
-        if (nextArrow != null) nextArrow.gameObject.SetActive(showArrow);
-        float start = Time.unscaledTime;
-        while (!AdvancePressed())
-        {
-            if (showArrow && nextArrow != null)
-                nextArrow.anchoredPosition = arrowBase +
-                    Vector2.up * (Mathf.Sin((Time.unscaledTime - start) * arrowBobSpeed) * arrowBobPixels);
-            yield return null;
-        }
-        if (nextArrow != null)
-        {
-            nextArrow.anchoredPosition = arrowBase;
-            nextArrow.gameObject.SetActive(false);
-        }
-    }
-
-    private static IEnumerator Fade(CanvasGroup group, float from, float to, float seconds)
-    {
-        if (group == null) yield break;
-        for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
-        {
-            group.alpha = Mathf.Lerp(from, to, t / seconds);
-            yield return null;
-        }
-        group.alpha = to;
+        while (!AdvancePressed()) yield return null;
     }
 
     // Left click / Space / Enter only, and only while this intro runs; debounced so one press = one step.
@@ -395,13 +289,11 @@ public sealed class PrologueSequence : MonoBehaviour
         if (Time.timeScale == 0f) Time.timeScale = previousTimeScale;
     }
 
-    // "건너뛰기": ends the comic and the monologue at once, from any cut or line. It runs the same Finish as
-    // watching to the end (unlock → Q01 announcement → Finished → destroy), so both leave the same game state.
-    // A confirmation dialog, if one is wanted later, goes in OnSkipClicked before calling Skip.
+    // Skip and the last cut share the same transition.
     public void Skip()
     {
         if (finished) return;
-        StopAllCoroutines(); // Run, typing and cut tweens: nothing advances after this.
+        StopAllCoroutines(); // Run and cut tweens: nothing advances after this.
         animations.Clear();
         Finish();
     }
@@ -409,7 +301,6 @@ public sealed class PrologueSequence : MonoBehaviour
     private void OnSkipClicked() => Skip();
 
     // Top-right of the canvas (not the 1920x1080 stage), so it stays in the visible corner on any aspect.
-    // Uses the dialogue box panel and font already in this prefab; no new art.
     private void BuildSkipButton()
     {
         var go = new GameObject("SkipButton", typeof(RectTransform), typeof(Image), typeof(Button));
@@ -421,8 +312,7 @@ public sealed class PrologueSequence : MonoBehaviour
         skipButton.sizeDelta = skipSize;
 
         var image = go.GetComponent<Image>();
-        Image box = dialogueGroup != null ? dialogueGroup.transform.Find("Stage/Box")?.GetComponent<Image>() : null;
-        image.sprite = box != null ? box.sprite : null;
+        image.sprite = skipBackground;
         image.type = image.sprite != null && image.sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
         // The box border (~55 px each side) is drawn at half size so the corners fit a 72 px tall button.
         if (image.type == Image.Type.Sliced) image.pixelsPerUnitMultiplier = 2f;
@@ -441,18 +331,15 @@ public sealed class PrologueSequence : MonoBehaviour
         rect.anchorMax = Vector2.one;
         rect.offsetMin = rect.offsetMax = Vector2.zero;
         var label = labelGo.AddComponent<TextMeshProUGUI>();
-        if (dialogueText != null)
-        {
-            label.font = dialogueText.font;
-            label.color = dialogueText.color;
-        }
+        if (skipFont) label.font = skipFont;
+        label.color = new Color(.290f, .224f, .173f, 1f);
         label.text = skipLabel;
         label.fontSize = 34f;
         label.alignment = TextAlignmentOptions.Center;
         label.raycastTarget = false;
     }
 
-    // A press on the skip button belongs to the button, never to "next cut / next line".
+    // A press on the skip button belongs to the button, never to "next cut".
     private bool PointerOnSkipButton(Mouse mouse) =>
         skipButton != null && skipButton.gameObject.activeInHierarchy &&
         RectTransformUtility.RectangleContainsScreenPoint(skipButton, mouse.position.ReadValue(), null);
@@ -470,7 +357,20 @@ public sealed class PrologueSequence : MonoBehaviour
         catch (Exception exception) { Debug.LogException(exception); }
         try { Finished?.Invoke(); }
         catch (Exception exception) { Debug.LogException(exception); }
+        // Keep the comic over the farm until the travel curtain covers it.
+        if (SceneTransitionService.IsTraveling) StartCoroutine(WaitForTravel());
+        else Destroy(gameObject);
+    }
+
+    private IEnumerator WaitForTravel()
+    {
+        while (SceneTransitionService.IsTraveling) yield return null;
         Destroy(gameObject);
+    }
+
+    private void OnDisable()
+    {
+        if (finished) Destroy(gameObject);
     }
 
     // A new game starts Q01 quietly (QuestLog.RestoreState); once the intro is gone the player is told,

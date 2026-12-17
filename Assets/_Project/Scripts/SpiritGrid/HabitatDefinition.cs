@@ -41,6 +41,7 @@ public sealed class HabitatDefinition : ScriptableObject
     public string DisplayName => displayName;
     public int Priority => priority;
     public bool AllowRotation => allowRotation;
+    public bool AnyConnectedShape => anyConnectedShape;
     public bool AllowMirror => allowMirror;
     public IReadOnlyList<PatternCell> Pattern => pattern ?? new PatternCell[0];
     public string RevealQuestId => revealQuestId;

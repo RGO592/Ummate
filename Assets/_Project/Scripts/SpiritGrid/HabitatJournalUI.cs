@@ -35,7 +35,24 @@ public sealed class HabitatJournalUI : MonoBehaviour
     private Sprite selectedCard;
     private int region, animal;
     private static readonly string[] ForestIds = { "bee", "rabbit", "squirrel", "otter", "deer" };
-    private RectTransform listRoot, previewRoot;
+    [System.Serializable]
+    public struct HintIcons
+    {
+        public Sprite flower, tree, mushroom, water, rock;
+
+        public Sprite Get(EnvironmentTileType tile) => tile switch
+        {
+            EnvironmentTileType.Flower => flower,
+            EnvironmentTileType.Tree => tree,
+            EnvironmentTileType.Mushroom => mushroom,
+            EnvironmentTileType.Water => water,
+            EnvironmentTileType.Rock => rock,
+            _ => null
+        };
+    }
+
+    private HintIcons hintIcons;
+    private RectTransform listRoot, previewRoot, requirementIcons;
     private TMP_Text nameText, stateText, requirementText;
     private readonly List<(HabitatDefinition habitat, Image background, TMP_Text label)> rows =
         new List<(HabitatDefinition, Image, TMP_Text)>();
@@ -53,8 +70,9 @@ public sealed class HabitatJournalUI : MonoBehaviour
     }
 
     public void BindBook(Sprite cover, Sprite pages, Sprite bookmark, Sprite close, TMP_FontAsset heading, TMP_FontAsset body,
-        GameObject prefab = null)
+        GameObject prefab = null, HintIcons icons = default)
     {
+        hintIcons = icons;
         designerBook = prefab;
         coverSprite = cover;
         panelSprite = pages;
@@ -157,12 +175,15 @@ public sealed class HabitatJournalUI : MonoBehaviour
         BuildPreview(selected, discovered);
     }
 
-    // The judged shape itself: one slot per pattern cell at its axial offset (pointy-top, like the grid).
-    // Not yet discovered: blank "?" slots. Discovered: each slot shows its environment by name on a light tint of that
-    // environment's colour (text, no icon art yet).
+    // Axial offsets illustrate one possible layout for freely connected habitats.
     private void BuildPreview(HabitatDefinition habitat, bool discovered)
     {
-        for (int i = previewRoot.childCount - 1; i >= 0; i--) Destroy(previewRoot.GetChild(i).gameObject);
+        for (int i = previewRoot.childCount - 1; i >= 0; i--)
+        {
+            var previous = previewRoot.GetChild(i).gameObject;
+            previous.SetActive(false);
+            Destroy(previous);
+        }
         IReadOnlyList<HabitatDefinition.PatternCell> pattern = habitat.Pattern;
         if (pattern.Count == 0) return;
         var centres = new List<Vector2>();
@@ -177,6 +198,12 @@ public sealed class HabitatJournalUI : MonoBehaviour
         }
         Vector2 middle = (min + max) * 0.5f;
         float height = SlotWidth * 2f / HexMetrics.Sqrt3;
+        if (tabs)
+        {
+            Vector2 span = max - min + new Vector2(SlotWidth, height);
+            Vector2 area = previewRoot.sizeDelta;
+            previewRoot.localScale = Vector3.one * Mathf.Min(1f, area.x / span.x, area.y / span.y);
+        }
         for (int i = 0; i < centres.Count; i++)
         {
             Vector2 position = centres[i] - middle;
@@ -285,6 +312,7 @@ public sealed class HabitatJournalUI : MonoBehaviour
             if (match) page = candidate;
         }
         if (previewRoot) previewRoot.gameObject.SetActive(false);
+        if (requirementIcons) requirementIcons.gameObject.SetActive(false);
         if (!page) return;
         // Only the bee has a separate locked page. Use the card's silhouette
         // for all forest entries, restoring the authored portrait on discovery.
@@ -297,18 +325,56 @@ public sealed class HabitatJournalUI : MonoBehaviour
             page.Find("Title_NameTag/Name").GetComponent<TMP_Text>().text =
                 discovered ? selected.DisplayName : "???";
         }
+        if (region != 0) return;
+        var diagram = page.Find("Layout diagram");
+        if (diagram) diagram.gameObject.SetActive(!discovered);
+        var heading = page.Find("Category_Layout diagram")?.GetComponentInChildren<TMP_Text>(true);
+        if (heading)
+        {
+            heading.text = discovered && selected.AnyConnectedShape ? "배치 예시" : "배치도";
+            if (!heading.enableAutoSizing) heading.fontSizeMax = heading.fontSize;
+            heading.fontSizeMin = 14f;
+            heading.enableAutoSizing = true;
+        }
+        if (discovered)
+        {
+            if (!previewRoot) previewRoot = CreateRect("Pattern", page);
+            previewRoot.SetParent(page, false);
+            previewRoot.anchoredPosition = new Vector2(205f, 224f);
+            previewRoot.sizeDelta = new Vector2(220f, 126f);
+            previewRoot.gameObject.SetActive(true);
+            BuildPreview(selected, true);
+        }
+
         var hint = page.Find("Hint/Background");
         if (!hint) return;
         var hidden = hint.Find("off");
         if (hidden) hidden.gameObject.SetActive(!discovered);
-        if (discovered && !hint.Find("on"))
+        var authoredIcons = hint.Find("on");
+        if (authoredIcons) authoredIcons.gameObject.SetActive(false);
+        if (!discovered || selected.Pattern.Count == 0) return;
+
+        if (!requirementIcons) requirementIcons = CreateRect("RequiredTiles", hint);
+        requirementIcons.SetParent(hint, false);
+        Stretch(requirementIcons);
+        requirementIcons.gameObject.SetActive(true);
+        // Keep duplicate cells: the otter, for example, requires two water tiles.
+        int count = selected.Pattern.Count;
+        float spacing = Mathf.Min(235f, 630f / count);
+        for (int i = 0; i < count; i++)
         {
-            if (!previewRoot) previewRoot = CreateRect("Pattern", hint);
-            previewRoot.SetParent(hint, false);
-            Stretch(previewRoot);
-            previewRoot.gameObject.SetActive(true);
-            BuildPreview(selected, true);
+            var icon = i < requirementIcons.childCount
+                ? requirementIcons.GetChild(i).GetComponent<Image>()
+                : CreateRect("Tile", requirementIcons).gameObject.AddComponent<Image>();
+            icon.sprite = hintIcons.Get(selected.Pattern[i].tile);
+            icon.gameObject.SetActive(icon.sprite != null);
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            icon.rectTransform.sizeDelta = Vector2.one * Mathf.Min(192f, spacing);
+            icon.rectTransform.anchoredPosition = new Vector2((i - (count - 1) * .5f) * spacing, 0f);
         }
+        for (int i = count; i < requirementIcons.childCount; i++)
+            requirementIcons.GetChild(i).gameObject.SetActive(false);
     }
 
     // Retain the runtime book for scenes without the shared GameplayUI.

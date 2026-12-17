@@ -34630,6 +34630,12 @@ MonoBehaviour:
   iconSet: {fileID: 11400000, guid: 942bf524f5ba4a3196e97c5fb855b735, type: 2}
   journalCover: {fileID: 21300000, guid: c82def39e2dd7a84987e72a1a11b96e6, type: 3}
   journalPrefab: {fileID: 960864364, guid: 0d72648ebd1d4feb922ee39f3d11ad6c, type: 3}
+  journalIcons:
+    flower: {fileID: 21300000, guid: a334d60f2c2487746aa49a5af2788428, type: 3}
+    tree: {fileID: 21300000, guid: 92bcc66a614c76a48a9deacc9850099f, type: 3}
+    mushroom: {fileID: 21300000, guid: b2587f6e7cc4d6d439aa3579c28feb8b, type: 3}
+    water: {fileID: 21300000, guid: 2be1cbc9e22a11e42b0dde5ea73b8bda, type: 3}
+    rock: {fileID: 21300000, guid: 35c5b528a66effa45883238dbc28c07c, type: 3}
   journalPages: {fileID: 0}
   journalBookmark: {fileID: 21300000, guid: 3017daf2e50428643a13af9545cdddb5, type: 3}
   journalClose: {fileID: 21300000, guid: 8f0c0789837070f488ae7b11e6f15bbb, type: 3}
