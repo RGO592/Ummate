@@ -74,7 +74,7 @@ public sealed class GameplayMinimap : MonoBehaviour
             var selected = map.Find("L_button/Select");
             selected.Find("Text (TMP)").GetComponent<TMPro.TMP_Text>().text = "숲길";
             var goal = map.Find("L_button/N_Select");
-            goal.Find("Text (TMP)").GetComponent<TMPro.TMP_Text>().text = "실습장 방향";
+            goal.Find("Text (TMP)").GetComponent<TMPro.TMP_Text>().text = "마을";
             var icon = goal.Find("icon").GetComponent<Image>();
             var forestIcon = selected.Find("icon").GetComponent<Image>();
             (forestIcon.sprite, icon.sprite) = (icon.sprite, forestIcon.sprite);
@@ -84,6 +84,7 @@ public sealed class GameplayMinimap : MonoBehaviour
             image.sprite = icon.sprite;
             image.preserveAspect = true;
             image.raycastTarget = false;
+            BindTutorialRegions(area, selected, goal);
         }
         else if (gameObject.scene.name == "SpiritGridScene")
         {
@@ -96,6 +97,53 @@ public sealed class GameplayMinimap : MonoBehaviour
             (left.sprite, right.sprite) = (right.sprite, left.sprite);
         }
         Follow();
+    }
+
+    private void BindTutorialRegions(Transform area, Transform forest, Transform village)
+    {
+        var decorations = popup.transform.Find("Decoration");
+        if (decorations)
+            foreach (var graphic in decorations.GetComponentsInChildren<Graphic>(true))
+                graphic.raycastTarget = false;
+        var live = area.Find("Terrain").gameObject;
+        var illustration = area.GetComponent<Image>();
+        illustration.sprite = tutorial.VillageMap;
+        illustration.preserveAspect = true;
+        illustration.color = Color.white;
+        illustration.raycastTarget = false;
+
+        Button RegionButton(Transform row)
+        {
+            var background = row.Find("Background").GetComponent<Image>();
+            background.raycastTarget = true;
+            var button = row.gameObject.AddComponent<Button>();
+            button.targetGraphic = background;
+            return button;
+        }
+
+        var forestButton = RegionButton(forest);
+        var villageButton = RegionButton(village);
+        var active = forestButton.image.sprite;
+        var idle = villageButton.image.sprite;
+        var forestLabel = forest.Find("Text (TMP)").GetComponent<TMPro.TMP_Text>();
+        var villageLabel = village.Find("Text (TMP)").GetComponent<TMPro.TMP_Text>();
+        float activeSize = forestLabel.fontSize, idleSize = villageLabel.fontSize;
+
+        void SelectRegion(bool showVillage)
+        {
+            live.SetActive(!showVillage);
+            illustration.enabled = showVillage;
+            forestButton.image.sprite = showVillage ? idle : active;
+            villageButton.image.sprite = showVillage ? active : idle;
+            forest.Find("icon (1)").gameObject.SetActive(!showVillage);
+            village.Find("icon (1)").gameObject.SetActive(showVillage);
+            forestLabel.fontSize = showVillage ? idleSize : activeSize;
+            villageLabel.fontSize = showVillage ? activeSize : idleSize;
+        }
+
+        forestButton.onClick.AddListener(() => SelectRegion(false));
+        villageButton.onClick.AddListener(() => SelectRegion(true));
+        SelectRegion(true);
     }
 
     private static RectTransform Rect(string name, Transform parent)

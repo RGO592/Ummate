@@ -254,14 +254,18 @@ public sealed class StoryDialogue : MonoBehaviour
 
     private void Style()
     {
-        if (styled) return;
+        if (styled && styleImage && styleFont) return;
         GameplayUI ui = GameplayUI.Local<GameplayUI>(SceneManager.GetSceneByName(VillageScene));
+        if (!ui) ui = GameplayUI.Local<GameplayUI>(SceneManager.GetActiveScene());
         Transform sample = ui != null ? ui.transform.Find("InventoryTestCanvas/GuideTooltip/TooltipPanel") : null;
         if (sample == null) return;
         styled = true;
         styleImage = sample.GetComponent<Image>();
         styleFont = sample.Find("MainTextArea/MainText")?.GetComponent<TMP_Text>();
         Paint(transform);
+        if (!panel.GetComponent<Shadow>()) DesignerGameplayHud.ReinforcePanel(panel);
+        Transform nameBox = speaker.transform.parent;
+        if (!nameBox.GetComponent<Shadow>()) DesignerGameplayHud.ReinforcePanel(nameBox);
     }
 
     private void Paint(Transform root)

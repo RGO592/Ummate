@@ -1,12 +1,16 @@
+using System.Collections;
+using Line = StoryDialogue.Line;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Presentation only. The intro sequence can call ShowStep before or after GameplayUI initializes.
+// Tutorial-only sequence. The village owns persistent player data and story progress.
 [DisallowMultipleComponent]
 public sealed class TutorialHud : MonoBehaviour
 {
     [SerializeField] private Transform destination;
+    [SerializeField] private Sprite villageMap;
+    public Sprite VillageMap => villageMap;
     public Transform Destination => destination;
     public int Step { get; private set; } = 1;
 
@@ -19,35 +23,145 @@ public sealed class TutorialHud : MonoBehaviour
     private RectTransform strip;
     private TMP_Text message;
     private readonly TMP_Text[] keys = new TMP_Text[4];
-    private string dialogue;
-    private bool externallyDriven;
+    private SceneSpawnPoint spawn;
+    private GuideCatPrompt nero;
+    private TutorialLandmark overlook;
+    private BoxCollider exit;
+    private bool talked, speaking;
+    private SceneSpawnPoint.InputLock talkLock;
 
-    // In a standalone scene, follow visible controls until the story supplies its first cue.
-    // This only changes hints. It never advances a quest, starts travel or grants an item.
-    private bool popupWasOpen;
-    private float firstFrame;
-
-    private void OnLandmark(int step)
+    private void Awake()
     {
-        if (externallyDriven) return;
-        if (step == 2 && Step <= 2) ShowLocalHint(3);
-        if (step == 9 && Step == 8) ShowLocalHint(9);
+        exit = destination.GetComponent<BoxCollider>();
+        exit.enabled = false;
+    }
+
+    // Scene.isLoaded can still be false during Awake on additive loads.
+    private void BindLandmarks()
+    {
+        spawn = GameplayUI.Local<SceneSpawnPoint>(gameObject.scene);
+        nero = GameplayUI.Local<GuideCatPrompt>(gameObject.scene);
+        foreach (var root in gameObject.scene.GetRootGameObjects())
+            foreach (var landmark in root.GetComponentsInChildren<TutorialLandmark>())
+                if (landmark.Step == 9) overlook = landmark;
     }
 
     private void OnTalk(GameObject player)
     {
-        if (!externallyDriven && Step == 3) ShowLocalHint(4);
+        if (Step == 3 && !speaking && player == quest.PlayerBody.gameObject) talked = true;
     }
 
-    private void ShowLocalHint(int step)
+    private void OnDisable()
     {
-        Step = step;
-        Apply();
+        if (nero) nero.TalkRequested -= OnTalk;
+        if (speaking) StoryDialogue.Abort();
+        talkLock?.Dispose();
+        talkLock = null;
+        speaking = false;
+    }
+
+    private IEnumerator Say(params Line[] lines)
+    {
+        speaking = true;
+        talkLock = spawn.LockInput();
+        try { yield return StoryDialogue.Play(lines); }
+        finally
+        {
+            talkLock?.Dispose();
+            talkLock = null;
+            speaking = false;
+        }
+    }
+
+    private static Line Me(string text) => new Line("주인공", text);
+    private static Line Cat(string text) => new Line("네로", text);
+
+    private IEnumerator RunTutorial()
+    {
+        // The path runs east from the spawn to the exit. Keep both sides of the
+        // lesson area closed during the menu steps, even if the player runs.
+        BoxCollider forward = Gate("TutorialPathGate", nero.transform.position.x + 3.5f);
+        while (SceneTransitionService.IsTraveling || StoryDialogue.IsOpen) yield return null;
+        yield return Say(
+            Me("으음… 실습장은 이쪽이라고 했는데."),
+            Me("나무밖에 안 보이잖아? 길을 잘못 들었나…."),
+            new Line("???", "안녕! 네가 이번에 실습하러 온 신입 마녀지?"),
+            Me("누구야? …어? 방금 네가 말한 거야?"),
+            Cat("나는 협회에서 온 안내 고양이, 네로야. 널 마중 나왔어."),
+            Cat("길은 제대로 찾아왔어. 이 숲을 지나면 네 실습장이 나와."),
+            Me("휴, 다행이다! 첫날부터 길을 잃은 줄 알았네."),
+            Cat("출발하기 전에, 앞으로 필요한 것들을 같이 확인해 보자."),
+            Cat("먼저 이쪽으로 와 볼래?"));
+
+        ShowStep(2);
+        var player = quest.PlayerBody;
+        var interactor = player.GetComponent<PlayerInteractor>();
+        var catBody = nero.GetComponentInChildren<Collider>();
+        while ((catBody.ClosestPoint(player.position) - player.position).sqrMagnitude >
+               interactor.InteractionDistance * interactor.InteractionDistance) yield return null;
+        yield return Say(Cat("좋아. 이제 내게 말을 걸어 봐!"));
+        ShowStep(3);
+        nero.TalkRequested += OnTalk;
+        while (!talked) yield return null;
+        nero.TalkRequested -= OnTalk;
+        BoxCollider rear = Gate("TutorialReturnGate", nero.transform.position.x - 3.5f);
+        yield return Say(
+            Cat("누군가에게 말을 걸거나 물건을 사용할 때는 이렇게 가까이 다가가면 돼."),
+            Cat("다음은 가방을 확인해 볼까?"));
+
+        yield return Explain(4, () => inventory.IsOpen, inventory.Close,
+            Cat("씨앗이나 재료, 도구는 이곳에 보관돼. 마을에서 실습 물품을 받으면 여기서 확인할 수 있어."));
+        yield return Say(Cat("이번엔 도감을 펼쳐 봐."));
+        yield return Explain(5, () => journal.IsOpen, journal.Close,
+            Cat("앞으로 만나게 될 생명들에 관한 기록이야. 어떤 환경을 좋아하는지 힌트도 적혀 있지."),
+            Me("어떤 친구들을 만나게 될까? 벌써 궁금한걸!"));
+        yield return Say(Cat("이제 실습장으로 가면 돼. 해야 할 일도 적어 뒀으니 확인해 볼래?"));
+        yield return Explain(6, () => quest.IsOpen, quest.Close,
+            Cat("부탁받은 일이나 실습 목표는 여기에 표시돼. 무엇부터 해야 할지 헷갈리면 확인해 봐."));
+        yield return Say(Cat("마지막으로, 우리가 갈 실습장을 먼저 봐볼까?"));
+        ShowStep(7);
+        while (!map.IsOpen) yield return null;
+        while (map.IsOpen) yield return null;
+        map.enabled = false;
+        yield return Say(Cat("좋아, 준비는 끝났어! 이 길을 쭉 따라오면 돼."),
+            Cat("나는 먼저 가서 기다릴게."));
+        nero.gameObject.SetActive(false);
+        yield return Say(Me("드디어 내 차례네. 좋아, 가 보자!"));
+
+        ShowStep(8);
+        forward.enabled = rear.enabled = false;
+        // Use the landmark's approach edge across the whole path, including its shoulders.
+        float sightLine = overlook.GetComponent<BoxCollider>().bounds.min.x;
+        while (player.position.x < sightLine) yield return null;
+        ShowStep(9);
+        yield return Say(Me("아… 저기 보인다!"));
+        ShowStep(10);
+        exit.enabled = true;
+    }
+
+    private BoxCollider Gate(string name, float x)
+    {
+        var gate = new GameObject(name).AddComponent<BoxCollider>();
+        gate.transform.SetParent(transform, false);
+        gate.transform.position = new Vector3(x, nero.transform.position.y + 1f, nero.transform.position.z);
+        gate.size = new Vector3(0.6f, 6f, 80f);
+        return gate;
+    }
+
+    private IEnumerator Explain(int step, System.Func<bool> isOpen, System.Action close, params Line[] lines)
+    {
+        ShowStep(step);
+        while (!isOpen()) yield return null;
+        yield return Say(lines);
+        close();
+        // Do not reopen the previous popup while the next instruction is playing.
+        inventory.enabled = journal.enabled = quest.enabled = false;
     }
 
     internal void Bind(Transform hud, DesignerInventoryPopup bag, QuestWindow book,
         HabitatJournalUI encyclopedia, GameplayMinimap minimapView)
     {
+        BindLandmarks();
         inventory = bag;
         quest = book;
         journal = encyclopedia;
@@ -93,16 +207,8 @@ public sealed class TutorialHud : MonoBehaviour
             keys[i].color = new Color32(70, 43, 28, 255);
         }
         message = Label(strip, guide);
-        if (!externallyDriven)
-        {
-            firstFrame = -1;
-            foreach (var root in gameObject.scene.GetRootGameObjects())
-                foreach (var landmark in root.GetComponentsInChildren<TutorialLandmark>())
-                    landmark.Reached += OnLandmark;
-            var cat = GameplayUI.Local<GuideCatPrompt>(gameObject.scene);
-            if (cat) cat.TalkRequested += OnTalk;
-        }
-        Apply();
+        ShowStep(1);
+        StartCoroutine(RunTutorial());
     }
 
     private static RectTransform Panel(string name, Transform parent, Image sample)
@@ -134,19 +240,9 @@ public sealed class TutorialHud : MonoBehaviour
         return text;
     }
 
-    public void ShowStep(int step) => Present(step, null);
-
-    // Pass an empty line when dialogue is drawn by the story UI instead.
-    public void Present(int step, string line)
+    private void ShowStep(int step)
     {
-        externallyDriven = true;
         Step = step;
-        dialogue = line;
-        if (strip) Apply();
-    }
-
-    private void Apply()
-    {
         if (map && map.IsOpen && Step != 7) map.Close();
         inventory.enabled = Step == 4;
         journal.enabled = Step == 5;
@@ -156,14 +252,13 @@ public sealed class TutorialHud : MonoBehaviour
         // T03 uses the real proximity prompt. T10 is owned by the transition curtain.
         (string letters, string caption) = Step switch
         {
-            1 => ("", dialogue ?? "숲길을 따라 실습장으로 가 보자."),
-            2 => ("WASD", "표지판 옆 고양이에게 이동하세요"),
-            4 => ("I", "인벤토리 열기"),
-            5 => ("K", "도감 열기"),
-            6 => ("J", "퀘스트 열기"),
-            7 => ("M", "지도 열기"),
-            8 => ("", "다리를 건너 실습장으로 가세요"),
-            9 => ("", dialogue ?? "아… 저기 보인다!"),
+            2 or 3 => ("WASD", "를 눌러 고양이가 있는 곳으로 이동해 보세요."),
+            4 => ("I", "를 눌러 인벤토리를 열어 보세요."),
+            5 => ("K", "를 눌러 도감을 열어 보세요."),
+            6 => ("J", "를 눌러 퀘스트를 확인해 보세요."),
+            7 => ("M", "을 눌러 실습장 위치를 확인해 보세요."),
+            8 => ("", "숲길을 따라 실습장으로 이동하세요."),
+            10 => ("", "다리를 건너 실습장으로 가세요."),
             _ => ("", "")
         };
         for (int i = 0; i < keys.Length; ++i)
@@ -185,14 +280,8 @@ public sealed class TutorialHud : MonoBehaviour
     {
         if (!promptGroup) return;
         bool popup = inventory.IsOpen || journal.IsOpen || quest.IsOpen || (map && map.IsOpen);
-        if (!externallyDriven)
-        {
-            if (firstFrame < 0f) firstFrame = Time.unscaledTime;
-            if (Step == 1 && Time.unscaledTime - firstFrame > 2.5f) ShowLocalHint(2);
-            if (popupWasOpen && !popup && Step >= 4 && Step <= 7) ShowLocalHint(Step + 1);
-            popupWasOpen = popup;
-        }
-        bool covered = SceneTransitionService.IsTraveling || StoryDialogue.IsOpen || PlayerFeedback.CurrentUntilClick != null;
+        bool inRange = Step == 3 && quest.PlayerBody.GetComponent<PlayerInteractor>().FindTarget() == nero;
+        bool covered = inRange || SceneTransitionService.IsTraveling || StoryDialogue.IsOpen || PlayerFeedback.CurrentUntilClick != null;
         promptGroup.alpha = popup || covered ? 0 : 1;
         if (minimap) minimap.gameObject.SetActive(!popup && !covered && (Step == 7 || Step == 8));
     }
