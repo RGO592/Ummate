@@ -68,7 +68,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 55b0fde19c204f36abe19386fe2f4be2, type: 2}
     unlockQuestId: P01
     unlockObjectiveId: meet_neighbor
-  weedRegrowSeconds: 60
   fieldHintPosition: {x: 8.9, y: 0, z: 24.53}
   fieldHintRadius: 5
   arrivalFallbackSeconds: 5

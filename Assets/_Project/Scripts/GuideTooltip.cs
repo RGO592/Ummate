@@ -31,7 +31,7 @@ public sealed class GuideTooltip : MonoBehaviour
     private bool expanded = true;
     private DesignerGuideView designerView;
     public GuideStep CurrentStep { get; private set; }
-    // The shared DEV state (EcoDevMode, Ctrl+D). Energy and the trading post read it through here.
+    // The shared DEV state (EcoDevMode, Ctrl+D) used by the trading post.
     public bool DeveloperMode => EcoDevMode.FreePlacement;
 
     private void Awake()

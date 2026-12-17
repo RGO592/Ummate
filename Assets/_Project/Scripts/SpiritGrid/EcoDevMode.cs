@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
-// The one DEV state for village and forest (free placement, no energy cost, T/Y, DEV shop buttons, Ctrl+]).
+// The one DEV state for village and forest (free placement materials, T/Y, DEV shop buttons, Ctrl+]).
 // Ctrl+D toggles the state without any on-screen button or badge.
 // OFF by default every play session.
 public static class EcoDevMode

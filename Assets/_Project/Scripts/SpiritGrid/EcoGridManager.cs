@@ -226,7 +226,7 @@ public sealed class EcoGridManager : MonoBehaviour
         PlayerEnergy energy = PlayerEnergy.Active;
         int energyCost = energy != null ? energy.GetCost(EnergyAction.PlaceHex) : 0;
         bool energyTaken = false;
-        if (energy != null && !energy.IgnoresCost && energyCost > 0)
+        if (energy != null && energyCost > 0)
         {
             energyTaken = energy.TrySpend(energyCost);
             if (!energyTaken)

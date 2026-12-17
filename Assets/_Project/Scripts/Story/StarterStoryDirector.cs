@@ -26,6 +26,8 @@ public sealed class StarterStoryDirector : MonoBehaviour
     private GuideCatPrompt cat;
     private Transform player;
     private int propsForScene = -1;
+    private GameDay villageDay;
+    private readonly List<StoryInteractable> weeds = new List<StoryInteractable>();
 
     private bool storyRunning;
     private bool catMissingWarned;
@@ -60,6 +62,7 @@ public sealed class StarterStoryDirector : MonoBehaviour
 
     private void OnEnable()
     {
+        StoryFlags.Restored += RestoreWeeds;
         SceneTransitionService.Arrived += OnArrived;
         QuestEvents.Raised += OnQuestEvent;
         FarmPlot.Watered += OnWatered;
@@ -69,6 +72,9 @@ public sealed class StarterStoryDirector : MonoBehaviour
 
     private void OnDisable()
     {
+        StoryFlags.Restored -= RestoreWeeds;
+        UnbindWeeds();
+        propsForScene = -1;
         SceneTransitionService.Arrived -= OnArrived;
         QuestEvents.Raised -= OnQuestEvent;
         FarmPlot.Watered -= OnWatered;
@@ -494,6 +500,9 @@ public sealed class StarterStoryDirector : MonoBehaviour
     // a Role). Nothing is generated at runtime; a missing role only disables its step, with one warning.
     private void BindVillageProps()
     {
+        UnbindWeeds();
+        villageDay = GameplayUI.Local<GameDay>(village);
+        if (villageDay) villageDay.DayChanged += RegrowWeeds;
         var found = new List<StoryInteractable>();
         foreach (GameObject root in village.GetRootGameObjects())
             found.AddRange(root.GetComponentsInChildren<StoryInteractable>(true));
@@ -507,6 +516,8 @@ public sealed class StarterStoryDirector : MonoBehaviour
             switch (item.Role)
             {
                 case StoryInteractable.StoryRole.Weed:
+                    weeds.Add(item);
+                    item.SetDepleted(StoryFlags.Has(WeedKey(item)));
                     item.Available = _ => HerbsOpen;
                     item.Prompt = _ => "캐기";
                     item.Interacted = _ => DigWeed(item);
@@ -547,14 +558,34 @@ public sealed class StarterStoryDirector : MonoBehaviour
         if (!inventory.AddItem(herb)) return;
         PlayerEnergy.SpendAction(energy, EnergyAction.GatherHerb);
         PlayerFeedback.Notify($"{herb.DisplayName} 1개를 얻었습니다.");
+        StoryFlags.Set(WeedKey(weed));
         weed.SetDepleted(true);
-        StartCoroutine(Regrow(weed));
     }
 
-    private IEnumerator Regrow(StoryInteractable weed)
+    // Each authored StoryWeed_01 ... StoryWeed_08 has a unique name across saves.
+    private static string WeedKey(StoryInteractable weed) => "gathered:" + weed.name;
+
+    private void UnbindWeeds()
     {
-        yield return new WaitForSeconds(config.WeedRegrowSeconds);
-        if (weed != null) weed.SetDepleted(false);
+        if (villageDay) villageDay.DayChanged -= RegrowWeeds;
+        villageDay = null;
+        weeds.Clear();
+    }
+
+    private void RestoreWeeds()
+    {
+        foreach (var weed in weeds)
+            if (weed) weed.SetDepleted(StoryFlags.Has(WeedKey(weed)));
+    }
+
+    private void RegrowWeeds(int previousDay, int newDay)
+    {
+        foreach (var weed in weeds)
+        {
+            if (!weed) continue;
+            StoryFlags.Clear(WeedKey(weed));
+            weed.SetDepleted(false);
+        }
     }
 
     private IEnumerator Brew()

@@ -28367,7 +28367,6 @@ MonoBehaviour:
     drawWater: 5
     brewPotion: 10
   gameDay: {fileID: 511175215}
-  developerSource: {fileID: 1385981131}
 --- !u!114 &9800000001
 MonoBehaviour:
   m_ObjectHideFlags: 0

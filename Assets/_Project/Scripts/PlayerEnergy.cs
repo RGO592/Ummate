@@ -74,8 +74,6 @@ public sealed class PlayerEnergy : MonoBehaviour
     [Header("References (비워 두면 같은 Scene에서 찾습니다)")]
     [SerializeField, Tooltip("실제 수면(GameDay.DayChanged)에서만 기운을 전부 회복합니다.")]
     private GameDay gameDay;
-    [SerializeField, Tooltip("마을 DEV 토글. DEV ON이면 기운 소비를 무시합니다 (SpiritGrid DEV 무료배치도 동일).")]
-    private GuideTooltip developerSource;
 
     private bool initialized;
     private GameDay observedDay;
@@ -87,8 +85,6 @@ public sealed class PlayerEnergy : MonoBehaviour
     public bool IsFull => CurrentEnergy >= MaxEnergy;
     public bool IsExhausted => CurrentEnergy <= 0;
     public float SpeedMultiplier => IsExhausted ? Mathf.Clamp(exhaustedSpeedMultiplier, 0.1f, 1f) : 1f;
-    // DEV ON (village DEV button or SpiritGrid DEV free placement): actions cost nothing. DEV OFF: normal costs.
-    public bool IgnoresCost => EcoDevMode.FreePlacement || (developerSource != null && developerSource.DeveloperMode);
 
     // ---- Registry: the village player's energy is reachable from region scenes ----
 
@@ -176,13 +172,12 @@ public sealed class PlayerEnergy : MonoBehaviour
 
     private void ResolveReferences()
     {
-        if (gameDay != null && developerSource != null) return;
+        if (gameDay != null) return;
         Scene scene = gameObject.scene;
         if (!scene.IsValid() || !scene.isLoaded) return;
         foreach (GameObject root in scene.GetRootGameObjects())
         {
             if (gameDay == null) gameDay = root.GetComponentInChildren<GameDay>(true);
-            if (developerSource == null) developerSource = root.GetComponentInChildren<GuideTooltip>(true);
         }
     }
 
@@ -234,12 +229,12 @@ public sealed class PlayerEnergy : MonoBehaviour
         return Mathf.Max(0, cost);
     }
 
-    public bool CanSpend(int cost) => cost <= 0 || IgnoresCost || CurrentEnergy >= cost;
+    public bool CanSpend(int cost) => cost <= 0 || CurrentEnergy >= cost;
 
-    // Atomic: not enough energy leaves the value unchanged. DEV ON succeeds without spending.
+    // DEV free placement waives materials and gold only. Stamina always applies.
     public bool TrySpend(int cost)
     {
-        if (cost <= 0 || IgnoresCost) return true;
+        if (cost <= 0) return true;
         if (CurrentEnergy < cost) return false;
         currentEnergy -= cost;
         RaiseChanged();

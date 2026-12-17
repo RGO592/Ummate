@@ -56,8 +56,6 @@ public sealed class StarterStoryConfig : ScriptableObject
     [SerializeField] private ItemDefinition orangePotion;
     [SerializeField] private ItemDefinition purplePotion;
     [SerializeField] private Recipe[] recipes = new Recipe[0];
-    [SerializeField, Min(1f), Tooltip("임시: a dug weed grows back after this many seconds.")]
-    private float weedRegrowSeconds = 60f;
 
     [Header("V04 field hint (weeds, well, cauldron and villager are StoryInteractables placed in the scene)")]
     [SerializeField, Tooltip("V04: walking this close to the field spot (or any FarmPlot) before the supplies are in.")]
@@ -102,7 +100,6 @@ public sealed class StarterStoryConfig : ScriptableObject
     public ItemDefinition OrangePotion => orangePotion;
     public ItemDefinition PurplePotion => purplePotion;
     public IReadOnlyList<Recipe> Recipes => recipes ?? new Recipe[0];
-    public float WeedRegrowSeconds => weedRegrowSeconds;
     public Vector3 FieldHintPosition => fieldHintPosition;
     public float FieldHintRadius => fieldHintRadius;
     public float ArrivalFallbackSeconds => arrivalFallbackSeconds;
