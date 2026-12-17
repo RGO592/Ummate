@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: OrangePotion
   m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
   displayName: "주황물약"
-  canSell: 0
-  sellPrice: 0
+  canSell: 1
+  sellPrice: 30
   canBuy: 0
   buyPrice: 0
   energyRestore: 0

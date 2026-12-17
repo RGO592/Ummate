@@ -81,7 +81,8 @@ public sealed class VillageBuildArea : MonoBehaviour
         if (!inVillage && (Cells.Equals(area) || !FarmBuildZone.Allows(gameObject.scene, cells, groundHeight)))
             return "건설 구역 밖입니다.";
         foreach (Renderer surface in reservedSurfaces)
-            if (surface != null && Overlaps(cells, surface.bounds)) return "길과 정거장에는 지을 수 없습니다.";
+            if (surface != null && surface.gameObject.activeInHierarchy && Overlaps(cells, surface.bounds))
+                return "길과 정거장에는 지을 수 없습니다.";
 
         Vector3 center = FootprintCenter(cells) + Vector3.up * (GroundClearance + clearanceHeight * 0.5f);
         var half = new Vector3(cells.width * 0.5f - CellInset, clearanceHeight * 0.5f, cells.height * 0.5f - CellInset);
@@ -92,10 +93,23 @@ public sealed class VillageBuildArea : MonoBehaviour
         {
             Collider hit = overlaps[i];
             if (hit.GetComponentInParent<VillagePlacedFacility>() != null) continue;
+            // The farm's perimeter rails straddle the outer grid lines. Allow
+            // contact with the rim, but never placement across a fence.
+            if (hit is BoxCollider && hit.name.StartsWith("SM_Fence_", System.StringComparison.Ordinal)
+                && hit.GetComponentInParent<VillageWalkableArea>() && TouchesFenceEdge(cells, hit.bounds))
+                continue;
             if (hit.GetComponentInParent<PlayerMovement>() != null) return "플레이어가 서 있는 자리입니다.";
             return hit.isTrigger ? "통행 구역에는 지을 수 없습니다." : "다른 물체와 겹칩니다.";
         }
         return null;
+    }
+
+    private static bool TouchesFenceEdge(RectInt cells, Bounds fence)
+    {
+        const float tolerance = .2f;
+        return fence.size.x > fence.size.z
+            ? fence.max.z <= cells.yMin + tolerance || fence.min.z >= cells.yMax - tolerance
+            : fence.max.x <= cells.xMin + tolerance || fence.min.x >= cells.xMax - tolerance;
     }
 
     private static bool Overlaps(RectInt cells, Bounds bounds) =>

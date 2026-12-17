@@ -13,6 +13,10 @@ MonoBehaviour:
   m_Name: DesignerItemIcons
   m_EditorClassIdentifier: Assembly-CSharp::QuickbarIconSet
   entries:
+  - item: {fileID: 11400000, guid: 64127eb25ca24cf6ab36609ab0cfa383, type: 2}
+    sprite: {fileID: 21300000, guid: 9cd966152ae91ed48b8d78b234ca44d4, type: 3}
+  - item: {fileID: 11400000, guid: bf87fcc5c9914e91a56f03bd98f54810, type: 2}
+    sprite: {fileID: 21300000, guid: 9cd966152ae91ed48b8d78b234ca44d4, type: 3}
   - item: {fileID: 11400000, guid: ec5bd5f63bd93e8061604f8c6770cfd9, type: 2}
     sprite: {fileID: 21300000, guid: 4f32eb1d7e499c3469cf9c50a0f7f682, type: 3}
   - item: {fileID: 11400000, guid: d48ee8a945ecf1740a8a626dd4419e73, type: 2}

@@ -42,13 +42,13 @@ MonoBehaviour:
     navigationTargetId: 
     navigationScene: 
   - id: deliver_orange
-    description: "상점에 주황물약 전달하기"
+    description: "상점에서 주황물약 판매하기"
     eventType: 16
     item: {fileID: 0}
     target: deliver_orange
     excludedTargets: []
     requiredAmount: 1
-    tip: "주황물약을 들고 상점에 가 보세요."
+    tip: "상점의 판매 탭에서 주황물약을 한 병 팔아 보세요."
     startMessage: 
     navigationTargetId: trading_post
     navigationScene: 

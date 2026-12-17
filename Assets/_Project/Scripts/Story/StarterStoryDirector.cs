@@ -378,13 +378,6 @@ public sealed class StarterStoryDirector : MonoBehaviour
             QuestEvents.Raise(QuestEventType.StoryProgress, null, "hear_request");
             PlayerFeedback.Toast("새 레시피: 주황물약");
         }
-        else if (At(Potion, "deliver_orange") && config.OrangePotion != null && inventory.TryConsume(config.OrangePotion))
-        {
-            yield return Say(
-                new L(Shop, "잘 만들었구나!\n다른 주민들도 네 물약을 반기겠는걸?"),
-                new L(Shop, "광장에 있는 이웃도 물약이 필요하다고 했어.\n한번 말을 걸어 보렴."));
-            QuestEvents.Raise(QuestEventType.StoryProgress, null, "deliver_orange");
-        }
     }
 
     // ---- First farming (F08~F11) and the next seeds ----
@@ -410,6 +403,15 @@ public sealed class StarterStoryDirector : MonoBehaviour
                 feedbackUi?.ShowGrowthHint(0);
                 Later(Say(new L(Me, "와, 내가 심은 씨앗이 이렇게 자랐어!"),
                     new L(Me, "첫 수확이니까 더 뿌듯한걸?\n상점에 가져가 보자!")));
+                break;
+            case QuestEventType.ItemSold when item == config.OrangePotion && item != null &&
+                SceneManager.GetActiveScene().name == StoreScene &&
+                Status(Potion) == QuestStatus.Active && At(Potion, "deliver_orange"):
+                // TradeService has already removed the bottle and credited the wallet.
+                QuestEvents.Raise(QuestEventType.StoryProgress, null, "deliver_orange");
+                Later(Say(
+                    new L(Shop, "잘 만들었구나!\n다른 주민들도 네 물약을 반기겠는걸?"),
+                    new L(Shop, "광장에 있는 이웃도 물약이 필요하다고 했어.\n한번 말을 걸어 보렴.")));
                 break;
             case QuestEventType.ItemSold when sellPending:
                 sellPending = false;
@@ -577,8 +579,15 @@ public sealed class StarterStoryDirector : MonoBehaviour
         var needs = recipe.inputs.Where(i => i != null).GroupBy(i => i).ToArray();
         if (!needs.All(g => inventory.GetQuantity(g.Key) >= g.Count())) return;
         foreach (var need in needs) inventory.TryConsume(need.Key, need.Count());
-        inventory.AddItem(recipe.output);
-        PlayerFeedback.Notify($"{recipe.output.DisplayName} 1병을 만들었습니다.");
+        if (!inventory.AddItem(recipe.output))
+        {
+            foreach (var need in needs) inventory.AddItem(need.Key, need.Count());
+            PlayerFeedback.Notify("물약을 가방에 넣을 수 없어 재료를 돌려받았습니다.");
+            return;
+        }
+        if (villageUi && villageUi.TryGetComponent<DesignerInventoryPopup>(out var bag))
+            bag.FocusOnNextOpen(recipe.output);
+        PlayerFeedback.Notify($"{recipe.output.DisplayName} 1병을 가방에 넣었습니다. (보유 {inventory.GetQuantity(recipe.output)}병)");
         QuestEvents.Raise(QuestEventType.PotionBrewed, recipe.output);
     }
 

@@ -33,6 +33,9 @@ public sealed class DesignerInventoryPopup : MonoBehaviour
     private PlayerQuickbar quickbar;
     private PlayerEnergy energy;
     private ItemDefinition selected;
+    private ItemDefinition nextFocus;
+
+    internal void FocusOnNextOpen(ItemDefinition item) => nextFocus = item;
     private bool inspectingSlot;
     private int page;
     private TMP_Text itemName, description, quantityValue, tabText;
@@ -260,6 +263,16 @@ public sealed class DesignerInventoryPopup : MonoBehaviour
             foreach (var entry in inventory.CaptureQuantities())
                 if (entry.Key != null && entry.Value > 0) owned.Add(entry.Key);
         owned.Sort((a, b) => string.CompareOrdinal(a.DisplayName, b.DisplayName));
+        if (nextFocus && grid.Count > 0)
+        {
+            int index = owned.IndexOf(nextFocus);
+            if (index >= 0)
+            {
+                selected = nextFocus;
+                page = index / grid.Count;
+            }
+            nextFocus = null;
+        }
         int pages = Mathf.Max(1, Mathf.CeilToInt((float)owned.Count / grid.Count));
         page = Mathf.Clamp(page, 0, pages - 1);
         if (inspectingSlot) selected = quickbar != null ? quickbar.SelectedItem : null;

@@ -19,6 +19,7 @@ public sealed class StoreTradeView : MonoBehaviour
     private QuickbarIconSet icons;
     private Transform detail, normalFace, happyFace;
     private TMP_Text speech;
+    private string speechMessage;
     private Image buyTab, sellTab, purchaseHeading;
     private TMP_Text saleHeading;
     private Sprite selectedTab, otherTab;
@@ -170,7 +171,13 @@ public sealed class StoreTradeView : MonoBehaviour
 
     private void Say(string text)
     {
-        speech.text = wallet ? $"{text}\n보유 골드 {wallet.Gold} G" : text;
+        speechMessage = text;
+        RefreshSpeech();
+    }
+
+    private void RefreshSpeech()
+    {
+        speech.text = wallet ? $"{speechMessage}\n보유 골드 {wallet.Gold} G" : speechMessage;
     }
 
     private void TurnPage(int delta)
@@ -182,6 +189,7 @@ public sealed class StoreTradeView : MonoBehaviour
     private void Refresh()
     {
         if (trading) return;
+        RefreshSpeech();
         products.Clear();
         if (inventory && wallet && catalog)
         {
