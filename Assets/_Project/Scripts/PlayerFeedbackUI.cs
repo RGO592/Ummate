@@ -80,38 +80,51 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
         public bool glide; // Toasts slide to their new slot and let the oldest fade out instead of vanishing.
     }
 
-    private Image toastPanel;
-    private TMP_Text toastStyle;
+    private Image themePanel;
+    private TMP_Text themeText;
     private SpiritBuildModeController spiritBuild;
 
-    public void SetToastTheme(Image panel, TMP_Text label)
+    public void SetFeedbackTheme(Image panel, TMP_Text label)
     {
-        toastPanel = panel;
-        toastStyle = label;
+        themePanel = panel;
+        themeText = label;
         spiritBuild = GameplayUI.Local<SpiritBuildModeController>(gameObject.scene);
+        if (promptPanel)
+        {
+            StyleFeedback(promptPanel.GetComponent<Image>(), promptText);
+            if (shownPrompt != null) SizePrompt();
+        }
         // A quest can announce itself before the scene's shared HUD finishes binding.
         if (toasts == null || toasts.entries.Count == 0) return;
         foreach (Entry entry in toasts.entries)
         {
             TMP_Text text = entry.rect.GetComponentInChildren<TMP_Text>(true);
-            StyleToast(entry.rect.GetComponent<Image>(), text);
+            StyleFeedback(entry.rect.GetComponent<Image>(), text);
             SizeEntry(toasts, text, entry.rect);
         }
         Layout(toasts, snapNewest: true);
     }
 
-    private void StyleToast(Image background, TMP_Text label)
+    private void StyleFeedback(Image background, TMP_Text label)
     {
-        if (!toastPanel || !toastStyle) return;
-        background.sprite = toastPanel.sprite;
-        background.type = toastPanel.type;
-        background.pixelsPerUnitMultiplier = toastPanel.pixelsPerUnitMultiplier;
-        background.color = toastPanel.color;
+        if (!themePanel || !themeText)
+        {
+            // Keep early feedback readable while the shared guide is binding.
+            ApplySprite(background, promptSprite);
+            if (!promptSprite) background.color = new Color32(48, 36, 30, 240);
+            label.color = Color.white;
+            return;
+        }
+        background.raycastTarget = false;
+        background.sprite = themePanel.sprite;
+        background.type = themePanel.type;
+        background.pixelsPerUnitMultiplier = themePanel.pixelsPerUnitMultiplier;
+        background.color = themePanel.color;
         if (!background.GetComponent<Shadow>()) DesignerGameplayHud.ReinforcePanel(background.transform);
-        label.font = toastStyle.font;
-        label.fontSharedMaterial = toastStyle.fontSharedMaterial;
-        label.fontStyle = toastStyle.fontStyle;
-        label.color = toastStyle.color;
+        label.font = themeText.font;
+        label.fontSharedMaterial = themeText.fontSharedMaterial;
+        label.fontStyle = themeText.fontStyle;
+        label.color = themeText.color;
     }
 
     private Stack notifications;
@@ -200,7 +213,12 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
         promptPanel.gameObject.SetActive(prompt != null);
         if (prompt == null) return;
         promptText.text = $"<b>[{interactKeyLabel}]</b>  {prompt}";
-        promptPanel.sizeDelta = new Vector2(promptText.GetPreferredValues(promptText.text).x + 48f, 44f);
+        SizePrompt();
+    }
+
+    private void SizePrompt()
+    {
+        promptPanel.sizeDelta = new Vector2(promptText.GetPreferredValues(promptText.text).x + 32f, 36f);
     }
 
     // ---- Notifications ----
@@ -232,12 +250,12 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
         RectTransform rect = CreateRect("Notification", stack.area);
         rect.anchorMin = rect.anchorMax = rect.pivot = stack.anchor;
         var background = rect.gameObject.AddComponent<Image>();
-        ApplySprite(background, notificationSprite);
+        if (stack != toasts) ApplySprite(background, notificationSprite);
         CanvasGroup group = rect.gameObject.AddComponent<CanvasGroup>();
         group.alpha = 0f;
         group.blocksRaycasts = group.interactable = false;
         TMP_Text text = CreateText("Text", rect, message, stack.fontSize);
-        if (stack == toasts) StyleToast(background, text);
+        if (stack == toasts) StyleFeedback(background, text);
         Stretch((RectTransform)text.transform);
         text.rectTransform.offsetMin = new Vector2(stack.insetX, stack.insetY);
         text.rectTransform.offsetMax = new Vector2(-stack.insetX, -stack.insetY);
@@ -395,8 +413,8 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
         promptPanel = CreateRect("InteractionPrompt", root.transform);
         promptPanel.anchorMin = promptPanel.anchorMax = promptPanel.pivot = new Vector2(0.5f, 0f);
         promptPanel.anchoredPosition = new Vector2(0f, promptBottomOffset);
-        ApplySprite(promptPanel.gameObject.AddComponent<Image>(), promptSprite);
-        promptText = CreateText("Text", promptPanel, "", 20f);
+        promptText = CreateText("Text", promptPanel, "", 17f);
+        StyleFeedback(promptPanel.gameObject.AddComponent<Image>(), promptText);
         Stretch((RectTransform)promptText.transform);
         promptPanel.gameObject.SetActive(false);
 

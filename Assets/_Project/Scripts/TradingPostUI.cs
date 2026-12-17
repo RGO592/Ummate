@@ -128,12 +128,7 @@ public sealed class TradingPostUI : MonoBehaviour
         {
             UIEscape.Consume();
             Close();
-            return;
         }
-        bool showDeveloper = developerSource != null && developerSource.DeveloperMode;
-        if (developerButton != null && developerButton.activeSelf != showDeveloper) developerButton.SetActive(showDeveloper);
-        bool showMarket = showDeveloper && market != null;
-        if (developerMarketButton != null && developerMarketButton.activeSelf != showMarket) developerMarketButton.SetActive(showMarket);
     }
 
     // DEV: one market step without changing the day (same as MarketPriceSystem's context menu).
@@ -563,6 +558,7 @@ public sealed class TradingPostUI : MonoBehaviour
         footerLayout.childControlWidth = footerLayout.childControlHeight = true;
         footerLayout.childForceExpandWidth = footerLayout.childForceExpandHeight = false;
         SetSize(footer.gameObject, -1f, 56f);
+        // Developer actions stay internal even when the shortcut toggles free placement.
         developerButton = CreateButton("DevGold", footer, $"+{developerGoldAmount} G (DEV)", 200f, AddDeveloperGold).gameObject;
         developerButton.SetActive(false);
         developerMarketButton = CreateButton("DevMarket", footer, "시세 갱신 (DEV)", 200f, AdvanceMarketForDeveloper).gameObject;

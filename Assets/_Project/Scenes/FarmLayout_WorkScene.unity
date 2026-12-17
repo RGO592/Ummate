@@ -18037,9 +18037,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e2a8e42eb302204881132bd367e4e73, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInventory
-  startingItems:
-  - item: {fileID: 11400000, guid: d48ee8a945ecf1740a8a626dd4419e73, type: 2}
-    quantity: 1
+  startingItems: []
 --- !u!114 &1739143747
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27553,7 +27551,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerFeedbackUI
   font: {fileID: 11400000, guid: e9189a8d4dd46714da53ecfa7131f7f7, type: 2}
-  promptSprite: {fileID: 21300000, guid: f0f0cca2318a45b787a83f81e8152ef0, type: 3}
+  promptSprite: {fileID: 21300000, guid: b1796427fb036d24c8dba06df4938de0, type: 3}
   notificationSprite: {fileID: 21300000, guid: 51e3a051a38a4f0891edb40369923c21, type: 3}
   sortingOrder: 100
   interactor: {fileID: 1739143744}

@@ -22,7 +22,7 @@ public sealed class EcoGridDebugUI : MonoBehaviour
 
     private string BuildText()
     {
-        string mode = grid.DevFreePlacement ? "DEV 무료 배치" : "일반 배치";
+        string mode = grid.DevFreePlacement ? "무료 배치" : "일반 배치";
         string selected = EnvironmentTileTypes.DisplayName(controller.SelectedType);
 
         string action;

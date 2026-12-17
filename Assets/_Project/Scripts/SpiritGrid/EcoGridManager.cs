@@ -99,7 +99,7 @@ public sealed class EcoGridManager : MonoBehaviour
     public int Height => height;
     public float CellSize => hexWidth;
     public bool DevFreePlacement => EcoDevMode.FreePlacement;
-    // What the last successful TryPlace charged, for the status line ("20G · 밀 ×1", "DEV 무료").
+    // What the last successful TryPlace charged, for the status line ("20G · 밀 ×1", "무료").
     public string LastChargeText { get; private set; } = "";
     public Transform GridRoot => gridRoot != null ? gridRoot : transform;
     public int MapColumns => width;
@@ -263,7 +263,7 @@ public sealed class EcoGridManager : MonoBehaviour
 
     private string DescribeCharge(EnvironmentTileType type, bool free, int energySpent)
     {
-        string charge = free ? "DEV 무료" : DescribeCost(type);
+        string charge = free ? "무료" : DescribeCost(type);
         return energySpent > 0 ? $"{charge} · 기운 {energySpent}" : charge;
     }
 

@@ -55,7 +55,7 @@ public sealed class DesignerGameplayHud : MonoBehaviour
 
         ReinforcePanel(guide.Panel);
         var feedback = GameplayUI.Local<PlayerFeedbackUI>(scene);
-        if (feedback) feedback.SetToastTheme(guide.Panel.GetComponent<Image>(), guide.MainText);
+        if (feedback) feedback.SetFeedbackTheme(guide.Panel.GetComponent<Image>(), guide.MainText);
         fallbackIcons = icons;
         designerIcons = Resources.Load<QuickbarIconSet>("DesignerItemIcons");
         movement = GameplayUI.Local<PlayerMovement>(scene);
