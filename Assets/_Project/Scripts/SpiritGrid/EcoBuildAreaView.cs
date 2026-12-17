@@ -12,6 +12,9 @@ public sealed class EcoBuildAreaView : MonoBehaviour
     [SerializeField, Min(0.01f)] private float lineWidth = 0.14f;
     [SerializeField, Min(0.01f)] private float outerLineWidth = 0.22f;
     private GameObject overlayRoot;
+    private GameObject gridLines;
+    private bool linesVisible;
+    private ForestBackgroundHexView background;
     private Material gridLineInstance, fillInstance;
     private Texture2D cellState;
     public bool InputBlocked => false;
@@ -20,6 +23,7 @@ public sealed class EcoBuildAreaView : MonoBehaviour
     private void Awake()
     {
         grid.EnsureGrid();
+        background = grid.GridRoot.GetComponentInChildren<ForestBackgroundHexView>(true);
         overlayRoot = new GameObject("PersistentHexMap");
         overlayRoot.transform.SetParent(grid.GridRoot, false);
         RebuildMapOverlay();
@@ -62,14 +66,17 @@ public sealed class EcoBuildAreaView : MonoBehaviour
         // Ground colour below all tile surfaces; elevated lines cannot z-fight with them.
         EcoVisualUtil.Surface(overlayRoot.transform, "HexGroundTint", bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z,
             0.006f, borderTint, fillInstance);
-        EcoVisualUtil.Surface(overlayRoot.transform, "AlwaysVisibleHexLines", bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z,
+        gridLines = EcoVisualUtil.Surface(overlayRoot.transform, "BuildHexLines", bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z,
             0.1f, borderTint, gridLineInstance);
+        SetVisible(linesVisible);
     }
 
     public void SetVisible(bool visible)
     {
-        // Both exploration and build mode keep the same grid readability.
-        if (overlayRoot != null) overlayRoot.SetActive(true);
+        // The ground fill closes the opening in the background mesh in both modes.
+        linesVisible = visible;
+        if (gridLines != null) gridLines.SetActive(visible);
+        if (background != null) background.SetGridVisible(visible);
     }
 
     // margin widens the limit on every side (build camera pan room beyond the map).

@@ -62,6 +62,7 @@ public sealed class StoreTradeView : MonoBehaviour
         {
             int slot = i;
             cards[i] = main.Find($"ItemlistPanel/Itemlist_{i + 1:00}");
+            LayoutProductCard(cards[i]);
             Hook(cards[i], () => Open(slot));
         }
 
@@ -204,6 +205,36 @@ public sealed class StoreTradeView : MonoBehaviour
         if (!selected) return;
         if (products.Contains(selected)) SetQuantity(quantity);
         else Close();
+    }
+
+    // Card space is 701 x 909 before the authored canvas scaling. Reserve
+    // independent bands so two lines of Korean never displace the price.
+    private static void LayoutProductCard(Transform card)
+    {
+        RectTransform Band(string child, float left, float bottom, float right, float top)
+        {
+            var rect = (RectTransform)card.Find(child);
+            rect.localScale = Vector3.one;
+            rect.anchorMin = new Vector2(left, bottom);
+            rect.anchorMax = new Vector2(right, top);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            return rect;
+        }
+
+        Band("Itemicon", .14f, .47f, .86f, .95f).GetComponent<Image>().preserveAspect = true;
+        Band("Goldicon", .18f, .065f, .32f, .175f).GetComponent<Image>().preserveAspect = true;
+        var title = Band("ItemnameText", .045f, .205f, .955f, .47f).GetComponent<TMP_Text>();
+        var amount = Band("AmountText", .34f, .045f, .88f, .195f).GetComponent<TMP_Text>();
+        foreach (var label in new[] { title, amount })
+        {
+            label.alignment = TextAlignmentOptions.Center;
+            label.margin = Vector4.zero;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 58f;
+            label.fontSizeMax = label == title ? 79f : 87f;
+            label.textWrappingMode = label == title ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Ellipsis;
+        }
     }
 
     private int Price(ItemDefinition item) => selling ? TradeService.GetUnitSellPrice(item) : TradeService.GetUnitBuyPrice(item);

@@ -554,7 +554,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 361dd6b4fd0ae4e4489bf8e2f04f11be, type: 3}
+  m_Sprite: {fileID: 21300000, guid: b2587f6e7cc4d6d439aa3579c28feb8b, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1792,39 +1792,39 @@ MonoBehaviour:
     button: {fileID: 420961289}
     background: {fileID: 420961290}
     icon: {fileID: 74731368}
-    iconSprite: {fileID: 0}
+    iconSprite: {fileID: 21300000, guid: b2587f6e7cc4d6d439aa3579c28feb8b, type: 3}
     nameLabel: {fileID: 1011774034}
     costLabel: {fileID: 1905668636}
   - type: 2
-    button: {fileID: 134611081}
-    background: {fileID: 134611082}
-    icon: {fileID: 193512357}
-    iconSprite: {fileID: 0}
-    nameLabel: {fileID: 1494539761}
-    costLabel: {fileID: 262223469}
+    button: {fileID: 938428721}
+    background: {fileID: 938428722}
+    icon: {fileID: 1937650628}
+    iconSprite: {fileID: 21300000, guid: a334d60f2c2487746aa49a5af2788428, type: 3}
+    nameLabel: {fileID: 1866089406}
+    costLabel: {fileID: 1315225107}
   - type: 3
-    button: {fileID: 1230205879}
-    background: {fileID: 1230205880}
-    icon: {fileID: 820826603}
-    iconSprite: {fileID: 0}
-    nameLabel: {fileID: 930279641}
-    costLabel: {fileID: 803812658}
+    button: {fileID: 943408706}
+    background: {fileID: 943408707}
+    icon: {fileID: 669109239}
+    iconSprite: {fileID: 21300000, guid: 2be1cbc9e22a11e42b0dde5ea73b8bda, type: 3}
+    nameLabel: {fileID: 1566871879}
+    costLabel: {fileID: 1593219033}
   - type: 4
-    button: {fileID: 1433034368}
-    background: {fileID: 1433034369}
-    icon: {fileID: 1885146075}
-    iconSprite: {fileID: 0}
-    nameLabel: {fileID: 1934841987}
-    costLabel: {fileID: 1777291314}
+    button: {fileID: 1697262575}
+    background: {fileID: 1697262576}
+    icon: {fileID: 750404166}
+    iconSprite: {fileID: 21300000, guid: 35c5b528a66effa45883238dbc28c07c, type: 3}
+    nameLabel: {fileID: 764890263}
+    costLabel: {fileID: 1004421712}
   - type: 5
-    button: {fileID: 1896759396}
-    background: {fileID: 1896759397}
-    icon: {fileID: 1148963777}
-    iconSprite: {fileID: 0}
-    nameLabel: {fileID: 1929029101}
-    costLabel: {fileID: 318090023}
-  normalSlotSprite: {fileID: 21300000, guid: 184a1db6ad18722468d0fc3a67834e19, type: 3}
-  selectedSlotSprite: {fileID: 21300000, guid: df23af3b43459484188468a8578614c9, type: 3}
+    button: {fileID: 46399894}
+    background: {fileID: 46399895}
+    icon: {fileID: 1124572985}
+    iconSprite: {fileID: 21300000, guid: 58438da63912084489eda05c798ffbe9, type: 3}
+    nameLabel: {fileID: 1460518610}
+    costLabel: {fileID: 2043037155}
+  normalSlotSprite: {fileID: 0}
+  selectedSlotSprite: {fileID: 0}
   selectedScale: 1.08
   removeButton: {fileID: 1594697550}
   removeActiveColor: {r: 1, g: 0.45, b: 0.3, a: 1}
@@ -2017,7 +2017,7 @@ GameObject:
   - component: {fileID: 420961290}
   - component: {fileID: 420961289}
   m_Layer: 0
-  m_Name: Slot_Wheat
+  m_Name: Slot_Mushroom
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4369,7 +4369,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uBC00"
+  m_text: "\uBC84\uC12F"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: b7507e486a19eb747bf78548aea98bf4, type: 2}
   m_sharedMaterial: {fileID: 3373172867520435391, guid: b7507e486a19eb747bf78548aea98bf4, type: 2}
@@ -8866,7 +8866,7 @@ MonoBehaviour:
   width: 6
   height: 6
   hexWidth: 10
-  surfaceInset: 0.12
+  surfaceInset: 0
   surfaceMaterial: {fileID: 2100000, guid: f5a845da994c405fa854e28c9d670095, type: 2}
   waterSurfaceMaterial: {fileID: 2100000, guid: 10aa5a7513a440e0b66cdc8e939880fe, type: 2}
   tileSettings:
@@ -17649,6 +17649,15 @@ Transform:
   - {fileID: 6000000003}
   - {fileID: 6000000007}
   - {fileID: 6000000010}
+  - {fileID: 6000010001}
+  - {fileID: 6000010004}
+  - {fileID: 6000010007}
+  - {fileID: 6000010010}
+  - {fileID: 6000010013}
+  - {fileID: 6000010016}
+  - {fileID: 6000010019}
+  - {fileID: 6000010022}
+  - {fileID: 6000010025}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6000000002
@@ -17678,7 +17687,7 @@ Transform:
   m_GameObject: {fileID: 6000000002}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -106, y: 2, z: -88}
+  m_LocalPosition: {x: -116.424, y: 2.6, z: -91.087}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -17703,7 +17712,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 3, y: 4, z: 5}
+  m_Size: {x: 0.7, y: 2.8, z: 2.04}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!114 &6000000005
 MonoBehaviour:
@@ -17748,7 +17757,7 @@ Transform:
   m_GameObject: {fileID: 6000000006}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0.70710677, z: 0, w: 0.70710677}
-  m_LocalPosition: {x: -101, y: 1, z: -88}
+  m_LocalPosition: {x: -110.5, y: 1.05, z: -91.087}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -17772,6 +17781,483 @@ MonoBehaviour:
   - {fileID: 126465200}
   - {fileID: 126465199}
   - {fileID: 1647448966}
+--- !u!1 &6000010000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6000010001}
+  - component: {fileID: 6000010002}
+  m_Layer: 0
+  m_Name: BridgeApproachSupport
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6000010001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6000010000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -116.424, y: -0.32, z: -90.957}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6000000001}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &6000010002
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6000010000}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 19, y: 0.64, z: 18}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &6000010003
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6000010004}
+  - component: {fileID: 6000010005}
+  m_Layer: 0
+  m_Name: BridgeDeckEast1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6000010004
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6000010003}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: -0.044313, w: 0.999018}
+  m_LocalPosition: {x: -115.766708, y: 1.300785, z: -91.087}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6000000001}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: -5.079608}
+--- !u!65 &6000010005
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6000010003}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.380323, y: 0.4, z: 2.22}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &6000010006
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6000010007}
+  - component: {fileID: 6000010008}
+  m_Layer: 0
+  m_Name: BridgeDeckEast2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6000010007
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6000010006}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: -0.163873, w: 0.986481}
+  m_LocalPosition: {x: -114.538663, y: 1.045742, z: -91.087}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6000000001}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: -18.863588}
+--- !u!65 &6000010008
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6000010006}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.293109, y: 0.4, z: 2.22}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &6000010009
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6000010010}
+  - component: {fileID: 6000010011}
+  m_Layer: 0
+  m_Name: BridgeDeckEast3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6000010010
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6000010009}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: -0.265948, w: 0.963987}
+  m_LocalPosition: {x: -113.076548, y: 0.320791, z: -91.087}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6000000001}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: -30.846587}
+--- !u!65 &6000010011
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6000010009}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.121575, y: 0.4, z: 2.22}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &6000010012
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6000010013}
+  - component: {fileID: 6000010014}
+  m_Layer: 0
+  m_Name: BridgeRailNorth
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6000010013
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6000010012}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -116.424, y: 1.46, z: -89.967}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6000000001}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &6000010014
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6000010012}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 7.24, y: 3.2, z: 0.22}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &6000010015
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6000010016}
+  - component: {fileID: 6000010017}
+  m_Layer: 0
+  m_Name: BridgeDeckWest1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6000010016
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6000010015}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0.044313, w: 0.999018}
+  m_LocalPosition: {x: -117.081292, y: 1.300785, z: -91.087}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6000000001}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 5.079608}
+--- !u!65 &6000010017
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6000010015}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.380323, y: 0.4, z: 2.22}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &6000010018
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6000010019}
+  - component: {fileID: 6000010020}
+  m_Layer: 0
+  m_Name: BridgeDeckWest2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6000010019
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6000010018}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0.163873, w: 0.986481}
+  m_LocalPosition: {x: -118.309337, y: 1.045742, z: -91.087}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6000000001}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 18.863588}
+--- !u!65 &6000010020
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6000010018}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.293109, y: 0.4, z: 2.22}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &6000010021
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6000010022}
+  - component: {fileID: 6000010023}
+  m_Layer: 0
+  m_Name: BridgeDeckWest3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6000010022
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6000010021}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0.265948, w: 0.963987}
+  m_LocalPosition: {x: -119.771452, y: 0.320791, z: -91.087}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6000000001}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 30.846587}
+--- !u!65 &6000010023
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6000010021}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.121575, y: 0.4, z: 2.22}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &6000010024
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6000010025}
+  - component: {fileID: 6000010026}
+  m_Layer: 0
+  m_Name: BridgeRailSouth
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6000010025
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6000010024}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -116.424, y: 1.46, z: -92.207}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6000000001}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &6000010026
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6000010024}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 7.24, y: 3.2, z: 0.22}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &6000000009
 GameObject:
   m_ObjectHideFlags: 0
@@ -17812,7 +18298,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6000000009}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1

@@ -13,6 +13,8 @@ public sealed class ForestBackgroundHexView : MonoBehaviour
     private float backgroundPadding = 310f;
     [SerializeField] private float surfaceHeight = 0.006f;
     private GameObject visual;
+    private bool showGrid;
+    private MaterialPropertyBlock properties;
     public int BackgroundHexCount { get; private set; }
 
     private void Awake()
@@ -43,7 +45,8 @@ public sealed class ForestBackgroundHexView : MonoBehaviour
             for (int col = minCol - padColumns; col <= maxCol + padColumns; col++)
             {
                 HexCoord coord = HexMetrics.FromOffset(col, row);
-                if (gameplay.Contains(coord)) continue; // An exact hole, not a second surface under the working grid.
+                // Keep grass under the working cells too. The grid shader clips by pixel centre,
+                // while the triangle edges use MSAA coverage and can leave a one-pixel gap.
                 Vector3 center = HexMetrics.LocalCenter(coord, width);
                 uint hash = unchecked((uint)(col * 73856093) ^ (uint)(row * 19349663));
                 hash ^= hash >> 13; hash = unchecked(hash * 1274126177u); hash ^= hash >> 16;
@@ -59,7 +62,7 @@ public sealed class ForestBackgroundHexView : MonoBehaviour
                     triangles.Add(start + (corner + 1) % 6 + 1);
                     triangles.Add(start + corner + 1);
                 }
-                BackgroundHexCount++;
+                if (!gameplay.Contains(coord)) BackgroundHexCount++;
             }
         var mesh = new Mesh
         {
@@ -71,8 +74,24 @@ public sealed class ForestBackgroundHexView : MonoBehaviour
         visual = HexMeshUtil.Create(transform, "VisualOnlySurface", mesh, surfaceHeight,
             Color.white, backgroundMaterial, false);
         visual.layer = 2; // Ignore Raycast; no Collider is created in the first place.
-        var properties = new MaterialPropertyBlock();
-        properties.SetFloat("_HexWidth", width);
+        properties = new MaterialPropertyBlock();
+        SetGridVisible(showGrid);
+    }
+
+    public void SetGridVisible(bool visible)
+    {
+        showGrid = visible;
+        if (visual == null) return;
+
+        // Restore the authored material values on entry. In exploration even the
+        // per-cell brightness differences would otherwise reveal the hex pattern.
+        properties.Clear();
+        properties.SetFloat("_HexWidth", grid.CellSize);
+        if (!visible)
+        {
+            properties.SetFloat("_LineStrength", 0f);
+            properties.SetFloat("_Variation", 0f);
+        }
         visual.GetComponent<MeshRenderer>().SetPropertyBlock(properties);
     }
 
