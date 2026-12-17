@@ -8797,7 +8797,6 @@ MonoBehaviour:
   height: 6
   hexWidth: 10
   surfaceInset: 0
-  surfaceMaterial: {fileID: 2100000, guid: f5a845da994c405fa854e28c9d670095, type: 2}
   waterSurfaceMaterial: {fileID: 2100000, guid: 10aa5a7513a440e0b66cdc8e939880fe, type: 2}
   tileSettings:
   - type: 6
@@ -8811,7 +8810,7 @@ MonoBehaviour:
     - item: {fileID: 11400000, guid: 9e0885a26fc04f3faf188972b639572e, type: 2}
       amount: 1
   - type: 3
-    prefab: {fileID: 0}
+    prefab: {fileID: 7584487566784736674, guid: 3a579eb039ba9064f8fcd4c190d846f0, type: 3}
     cost: 30
     itemCosts: []
   - type: 4
@@ -18294,7 +18293,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &6100000001
 Transform:
   m_ObjectHideFlags: 0

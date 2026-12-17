@@ -102,12 +102,20 @@ public sealed class MainMenuController : MonoBehaviour
             SetStatus(newGame ? "새 게임을 시작하지 못했습니다. 콘솔을 확인해 주세요." : "불러오기에 실패했습니다. 저장 파일을 확인해 주세요.");
             yield break;
         }
-        // New game only: the comic prologue + monologue play over the farm before control is given.
-        // Continue/Load never reaches this, so a loaded save never replays it.
-        if (newGame) PrologueSequence.Play(farm);
+        // Keep the farm as the owner of player data while the tutorial is active.
+        // The menu unloads before the intro ends, so the callback must not depend on this object.
+        if (newGame && PrologueSequence.Play(farm, EnterTutorial) == null)
+            EnterTutorial(farm);
         // Keep the opaque menu visible until data is ready, then reveal the farm (or, under the
         // travel curtain, the saved region).
         SceneManager.UnloadSceneAsync(gameObject.scene);
     }
+
+    private static void EnterTutorial(Scene farm)
+    {
+        SceneSpawnPoint player = GameplayUI.Local<SceneSpawnPoint>(farm);
+        SceneTransitionService.Travel(farm, player, "Lv_Tutorial_Scene", "TutorialStart", 0.3f);
+    }
+
     private void SetStatus(string message) { if (statusLabel != null) statusLabel.text = message; }
 }

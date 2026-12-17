@@ -46,6 +46,7 @@ public sealed class PrologueSequence : MonoBehaviour
     public static event Action Finished;
 
     private static PrologueSequence current;
+    private Action<Scene> onCompleted;
 
     [SerializeField] private Canvas canvas;
     [SerializeField] private CanvasGroup rootGroup;
@@ -84,7 +85,7 @@ public sealed class PrologueSequence : MonoBehaviour
 
     // Spawns the intro into the given gameplay scene. Returns null (and logs) when the prefab is missing,
     // so a broken intro never blocks starting a new game.
-    public static PrologueSequence Play(Scene scene)
+    public static PrologueSequence Play(Scene scene, Action<Scene> onCompleted = null)
     {
         if (current != null) return current;
         var prefab = Resources.Load<PrologueSequence>(ResourcePath);
@@ -97,6 +98,7 @@ public sealed class PrologueSequence : MonoBehaviour
         instance.name = prefab.name;
         if (scene.IsValid() && scene.isLoaded) SceneManager.MoveGameObjectToScene(instance.gameObject, scene);
         instance.gameplayScene = scene.IsValid() ? scene : instance.gameObject.scene;
+        instance.onCompleted = onCompleted;
         current = instance;
         return instance;
     }
@@ -461,8 +463,11 @@ public sealed class PrologueSequence : MonoBehaviour
         finished = true;
         if (skipButton != null) skipButton.gameObject.SetActive(false);
         Unlock();
-        AnnounceCurrentQuest();
         if (current == this) current = null;
+        try { AnnounceCurrentQuest(); }
+        catch (Exception exception) { Debug.LogException(exception); }
+        try { onCompleted?.Invoke(gameplayScene); }
+        catch (Exception exception) { Debug.LogException(exception); }
         try { Finished?.Invoke(); }
         catch (Exception exception) { Debug.LogException(exception); }
         Destroy(gameObject);

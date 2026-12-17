@@ -224,6 +224,9 @@ public static class PrologueAssetBuilder
                     Place.Center => new Vector2((W - crop.source.x) * 0.5f, (H - crop.source.y) * 0.5f),
                     _ => Vector2.zero,
                 };
+                // Separate the sloping borders of the hand and forest on page three.
+                if (spec.file == "3/2") pageOrigin.x -= 60f;
+                if (spec.file == "3/3") pageOrigin.x += 30f;
                 PlaceTopLeft(image.rectTransform, pageOrigin + crop.offset, crop.size);
                 cutEntries.Add((image.rectTransform, spec));
             }

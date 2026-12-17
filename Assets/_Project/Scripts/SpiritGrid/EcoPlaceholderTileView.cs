@@ -1,125 +1,68 @@
 using UnityEngine;
 
-// Used when TileSettings has no model prefab. Type-coloured surfaces keep object
-// tiles readable; water retains its separately authored surface material.
-// A supplied model prefab is instantiated directly by EcoGridManager instead of this view.
+// Land scenery stands directly on Spirit's terrain. Only water needs a tile face.
 [DisallowMultipleComponent]
 public sealed class EcoPlaceholderTileView : MonoBehaviour, IEcoTileView
 {
     private const float SurfaceHeight = 0.025f;
-
     private EnvironmentTileType type;
     private float cellSize;
     private float groundInset;
     private Material waterMaterial;
-    private Material surfaceMaterial;
     private HexCoord coord;
-    private Transform layers;
     private Transform props;
-    private Renderer typeSurface;
-    private bool overview;
-    private static readonly int OverviewMarkId = Shader.PropertyToID("_OverviewMark");
-    private MaterialPropertyBlock surfaceProperties;
+    private GameObject waterSurface;
     private HexDirectionMask mask = (HexDirectionMask)(-1);
 
-    public void Build(EnvironmentTileType tileType, HexCoord cellCoord, float size, float edgeInset, Material material, Material tileSurfaceMaterial = null)
+    public void Build(EnvironmentTileType tileType, HexCoord cellCoord, float size, float edgeInset, Material material)
     {
         type = tileType;
         coord = cellCoord;
         cellSize = size;
-        groundInset = Mathf.Clamp(edgeInset, 0f, size * 0.1f);
-        // An explicit asset reference plus a bundled fallback keeps player builds portable.
         if (type == EnvironmentTileType.Water)
         {
+            groundInset = Mathf.Clamp(edgeInset, 0f, size * 0.1f);
             waterMaterial = material != null ? material : Resources.Load<Material>("SG_WaterSurface");
-            if (waterMaterial == null)
-                throw new System.InvalidOperationException("SpiritGrid requires Resources/SG_WaterSurface.mat and its .meta file.");
+            SetNeighbors(HexDirectionMask.None);
+            return;
         }
-        surfaceMaterial = tileSurfaceMaterial;
-        layers = new GameObject("Layers").transform;
-        layers.SetParent(transform, false);
         props = new GameObject("Props").transform;
         props.SetParent(transform, false);
         BuildProps();
-        SetNeighbors(HexDirectionMask.None);
-        // Use the existing distance symbols only when individual plants are too small.
-        enabled = type == EnvironmentTileType.Flower || type == EnvironmentTileType.Mushroom;
-        if (enabled) LateUpdate();
     }
 
-    // Called by the manager when the cell moves; art is oriented for the new cell.
     public void SetCoord(HexCoord cellCoord)
     {
-        if (cellCoord == coord) return;
+        if (coord == cellCoord) return;
         coord = cellCoord;
-        props.gameObject.SetActive(false);
-        Destroy(props.gameObject);
-        props = new GameObject("Props").transform;
-        props.SetParent(transform, false);
-        BuildProps();
-        props.gameObject.SetActive(!overview);
+        if (type == EnvironmentTileType.Water) BuildWaterSurface();
     }
 
     public void SetNeighbors(HexDirectionMask newMask)
     {
-        if (newMask == mask || layers == null) return;
+        if (type != EnvironmentTileType.Water || mask == newMask) return;
         mask = newMask;
-        // Replace the whole container: Destroy is deferred, so reusing it would mix old and new pieces.
-        layers.gameObject.SetActive(false);
-        Destroy(layers.gameObject);
-        layers = new GameObject("Layers").transform;
-        layers.SetParent(transform, false);
-        if (type == EnvironmentTileType.Water) BuildWaterSurface();
-        else BuildTypeSurface();
+        BuildWaterSurface();
     }
 
-    private void BuildTypeSurface()
-    {
-        Color color = EnvironmentTileTypes.DefaultColor(type);
-        // SG_TileSurface renders after HexGroundTint (2002), before grid lines (3010).
-        // The ground fill uses depth bias, so drawing it after this face caused a
-        // camera-dependent horizontal cutoff even with different surface heights.
-        typeSurface = HexMeshUtil.Create(layers, "ConnectedTypeSurface",
-            HexMeshUtil.InsetSurface(cellSize, groundInset, mask), SurfaceHeight,
-            color, surfaceMaterial).GetComponent<Renderer>();
-        if (overview) ApplyOverview();
-    }
-
-    private void LateUpdate()
-    {
-        Camera camera = Camera.main;
-        if (camera == null || typeSurface == null) return;
-        float depth = Vector3.Dot(transform.position - camera.transform.position, camera.transform.forward);
-        if (depth <= camera.nearClipPlane) return;
-        // Use rendered pixels on small screens; at high DPI keep the same map-level detail
-        // as 1080p. Different thresholds avoid alternating at the zoom boundary.
-        float height = Mathf.Min(camera.scaledPixelHeight, 1080);
-        float width = cellSize * transform.lossyScale.x * height * camera.projectionMatrix.m11 * 0.5f;
-        if (!camera.orthographic) width /= depth;
-        bool wantOverview = width < (overview ? 94f : 78f);
-        if (wantOverview == overview || !typeSurface.sharedMaterial.HasProperty(OverviewMarkId)) return;
-        overview = wantOverview;
-        props.gameObject.SetActive(!overview);
-        ApplyOverview();
-    }
-
-    private void ApplyOverview()
-    {
-        // Share the opaque tile face and its depth. A separate coplanar marker would
-        // flicker at long range and could cover the outline or spill into another cell.
-        surfaceProperties ??= new MaterialPropertyBlock();
-        typeSurface.GetPropertyBlock(surfaceProperties);
-        float symbol = type == EnvironmentTileType.Flower ? 1f : 2f;
-        surfaceProperties.SetVector(OverviewMarkId, new Vector4(overview ? symbol : 0f, 1f / cellSize, 0f, 0f));
-        typeSurface.SetPropertyBlock(surfaceProperties);
-    }
-
-    // Only exposed water edges retain an inset. Joined faces have no rim or gap.
     private void BuildWaterSurface()
     {
-        // Preserve the authored water colours instead of overriding them with DefaultColor(Water).
-        HexMeshUtil.Create(layers, "ConnectedWaterSurface",
-            HexMeshUtil.InsetSurface(cellSize, groundInset, mask), SurfaceHeight,
+        if (waterSurface)
+        {
+            waterSurface.SetActive(false);
+            Destroy(waterSurface);
+        }
+        Mesh mesh = HexMeshUtil.InsetSurface(cellSize, groundInset, mask);
+        Vector3[] vertices = mesh.vertices;
+        var uv = new Vector2[vertices.Length];
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            Vector3 p = vertices[i] + HexMetrics.LocalCenter(coord, cellSize);
+            uv[i] = new Vector2(p.x, p.z) / cellSize;
+        }
+        mesh.uv = uv;
+        mesh.RecalculateTangents();
+        waterSurface = HexMeshUtil.Create(transform, "ConnectedWaterSurface", mesh, SurfaceHeight,
             Color.white, waterMaterial, tintMaterial: false);
     }
 
@@ -147,7 +90,7 @@ public sealed class EcoPlaceholderTileView : MonoBehaviour, IEcoTileView
         {
             EnvironmentTileType.Flower => sceneryRandom.Next(18, 33),
             EnvironmentTileType.Mushroom => sceneryRandom.Next(10, 20),
-            EnvironmentTileType.Rock => sceneryRandom.Next(4, 9),
+            EnvironmentTileType.Rock => sceneryRandom.Next(3, 6),
             _ => sceneryRandom.Next(4, 9)
         };
 
@@ -185,9 +128,10 @@ public sealed class EcoPlaceholderTileView : MonoBehaviour, IEcoTileView
             if (radius < 0.001f) continue;
 
             float scale = Range(0.85f, 1.35f);
+            if (type == EnvironmentTileType.Mushroom) scale *= 0.6f;
             if (type == EnvironmentTileType.Rock)
-                scale = (i == 0 ? Range(1.85f, 2.35f) : Range(0.85f, 1.6f)) / radius;
-            scale = Mathf.Min(scale, 2.6f / radius);
+                scale = (i == 0 ? Range(3.65f, 4.2f) : Range(1.65f, 2.5f)) / radius;
+            else scale = Mathf.Min(scale, 2.6f / radius);
             radii[i] = radius * scale;
 
             // Prefer open space. Each direction has its own limit so corners stay usable.
@@ -205,6 +149,12 @@ public sealed class EcoPlaceholderTileView : MonoBehaviour, IEcoTileView
                 float clearance = 10f;
                 for (int j = 0; j < i; j++)
                     clearance = Mathf.Min(clearance, Vector3.Distance(candidate, centers[j]) - radii[j]);
+                // Satellites meet the main outcrop instead of ringing the outer edge.
+                if (type == EnvironmentTileType.Rock && i > 0)
+                {
+                    float distance = Vector3.Distance(candidate, centers[0]);
+                    clearance = Mathf.Min(clearance, 2f) - 2f * Mathf.Abs(distance - radii[0] * 0.77f);
+                }
                 if (clearance <= best) continue;
                 best = clearance;
                 centers[i] = candidate;
@@ -215,6 +165,35 @@ public sealed class EcoPlaceholderTileView : MonoBehaviour, IEcoTileView
             offset.y = piece.localPosition.y;
             piece.localScale *= scale;
             piece.localPosition = centers[i] + offset * scale;
+            float height = 2f * (Mathf.Abs(x.y) + Mathf.Abs(y.y) + Mathf.Abs(z.y)) * scale;
+            if (type == EnvironmentTileType.Rock)
+            {
+                // The cliff FBXs use local Z as up. Raise the peaks without widening the footprint.
+                float rise = i == 0 ? Range(1.35f, 1.6f) : Range(1.05f, 1.25f);
+                piece.localScale = Vector3.Scale(piece.localScale, new Vector3(1f, 1f, rise));
+                height *= rise;
+                // Seat the base below grade regardless of the imported cliff's pivot.
+                Vector3 position = piece.localPosition;
+                position.y = height * 0.32f - (center.y - offset.y) * scale * rise;
+                piece.localPosition = position;
+            }
+            if (type == EnvironmentTileType.Tree || type == EnvironmentTileType.Rock)
+            {
+                Vector3 axis = centers[i];
+                float footprint = radii[i] * 0.64f;
+                if (type == EnvironmentTileType.Tree)
+                {
+                    axis = piece.localPosition;
+                    footprint = Mathf.Clamp(radii[i] * 0.21f, 0.18f, 0.56f);
+                }
+                // Use a uniformly scaled upright parent, independent of imported mesh axes.
+                var body = art.gameObject.AddComponent<CapsuleCollider>();
+                body.radius = footprint;
+                body.height = Mathf.Max(1.1f, height * 0.85f, 2f * footprint);
+                axis.y = body.height * 0.5f - SurfaceHeight;
+                if (type == EnvironmentTileType.Rock) axis.y -= footprint * 0.5f;
+                body.center = axis;
+            }
         }
     }
 }

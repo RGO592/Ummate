@@ -20,7 +20,7 @@ public sealed class EcoGridManager : MonoBehaviour
     public struct TileSettings
     {
         public EnvironmentTileType type;
-        [Tooltip("Optional model. Empty uses the placeholder view. Implement IEcoTileView to react to neighbours.")]
+        [Tooltip("Optional model. Water uses only the prefab's water material on the hex surface.")]
         public GameObject prefab;
         [Min(0), Tooltip("신규 설치 골드 비용 (임시 테스트 값). DEV 무료배치 ON이면 무시합니다.")]
         public int cost;
@@ -42,8 +42,6 @@ public sealed class EcoGridManager : MonoBehaviour
     [Header("Surface Presentation")]
     [SerializeField, Min(0f), Tooltip("Inset on exposed edges only; same-type neighbours always meet at the cell boundary.")]
     private float surfaceInset = 0.12f;
-    [SerializeField, Tooltip("Solid type-coloured surface for Mushroom, Flower, Rock and Tree. Render after ground tint (queue 2002).") ]
-    private Material surfaceMaterial;
     [SerializeField, Tooltip("Water surface only. Defaults to Resources/SG_WaterSurface.")]
     private Material waterSurfaceMaterial;
 
@@ -602,7 +600,14 @@ public sealed class EcoGridManager : MonoBehaviour
     private GameObject CreateTileVisual(EnvironmentTileType type, HexCoord coord)
     {
         GameObject prefab = GetSettings(type).prefab;
-        if (prefab != null)
+        Material water = waterSurfaceMaterial;
+        if (type == EnvironmentTileType.Water && prefab != null)
+        {
+            // The square reference pond also contains a TerrainCollider. Keep it off the grid.
+            MeshRenderer surface = prefab.GetComponentInChildren<MeshRenderer>(true);
+            if (surface && surface.sharedMaterial) water = surface.sharedMaterial;
+        }
+        else if (prefab != null)
         {
             GameObject go = Instantiate(prefab, GridRoot, false);
             go.transform.localPosition = HexMetrics.LocalCenter(coord, hexWidth);
@@ -612,7 +617,7 @@ public sealed class EcoGridManager : MonoBehaviour
         var pivot = new GameObject(VisualName(type, coord));
         pivot.transform.SetParent(GridRoot, false);
         pivot.transform.localPosition = HexMetrics.LocalCenter(coord, hexWidth);
-        pivot.AddComponent<EcoPlaceholderTileView>().Build(type, coord, hexWidth, surfaceInset, waterSurfaceMaterial, surfaceMaterial);
+        pivot.AddComponent<EcoPlaceholderTileView>().Build(type, coord, hexWidth, surfaceInset, water);
         return pivot;
     }
 

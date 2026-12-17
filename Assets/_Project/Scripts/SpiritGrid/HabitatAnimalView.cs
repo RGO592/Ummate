@@ -72,6 +72,8 @@ public sealed class HabitatAnimalView : MonoBehaviour
     private bool placed;
     private readonly Queue<Vector3> path = new Queue<Vector3>();
     private readonly HashSet<HexCoord> cellSet = new HashSet<HexCoord>();
+    private readonly List<CapsuleCollider> obstacles = new List<CapsuleCollider>();
+    private bool sceneryChanged;
     private PlayableGraph graph;
     private AnimationClipPlayable clipPlayable;
     private double clipLength;
@@ -123,6 +125,11 @@ public sealed class HabitatAnimalView : MonoBehaviour
         HabitatRecords.FirstDiscovered += OnHabitatChanged;
         HabitatRecords.GroupChanged += OnHabitatChanged;
         HabitatRecords.Restored += Refresh;
+        if (placeAtHabitat && Map)
+        {
+            Map.CellChanged += OnSceneryChanged;
+            Map.GridRestored += MarkSceneryChanged;
+        }
         Refresh();
     }
 
@@ -131,6 +138,11 @@ public sealed class HabitatAnimalView : MonoBehaviour
         HabitatRecords.FirstDiscovered -= OnHabitatChanged;
         HabitatRecords.GroupChanged -= OnHabitatChanged;
         HabitatRecords.Restored -= Refresh;
+        if (grid)
+        {
+            grid.CellChanged -= OnSceneryChanged;
+            grid.GridRestored -= MarkSceneryChanged;
+        }
     }
 
     private void OnHabitatChanged(string id)
@@ -154,6 +166,7 @@ public sealed class HabitatAnimalView : MonoBehaviour
             else if (!placed || !cellSet.Contains(CellAt(feet))) feet = Centre(NearestCell(feet));
             else if (!WellInside(feet)) feet = Centre(CellAt(feet)); // Was crossing toward a cell that just left.
             placed = true;
+            if (placeAtHabitat) RefreshObstacles();
             Pose(0f);
         }
         resident.SetActive(visible);
@@ -206,6 +219,7 @@ public sealed class HabitatAnimalView : MonoBehaviour
     private void Update()
     {
         if (resident == null || !resident.activeSelf) return;
+        if (sceneryChanged && placeAtHabitat && cellSet.Count > 0) RefreshObstacles();
         float dt = Time.deltaTime;
         if (hoverHeight > 0f && hoverBob > 0f) { hoverPhase += dt; if (path.Count == 0) Pose(0f); }
         if (!wander || !placeAtHabitat || cellSet.Count == 0) return;
@@ -247,6 +261,106 @@ public sealed class HabitatAnimalView : MonoBehaviour
 
     private float NextPause() => Random.Range(minPause, Mathf.Max(minPause, maxPause));
 
+    private void OnSceneryChanged(EcoGridCell cell) => MarkSceneryChanged();
+    private void MarkSceneryChanged() => sceneryChanged = true;
+
+    private void RefreshObstacles()
+    {
+        sceneryChanged = false;
+        obstacles.Clear();
+        // Include the next ring: a resident's body can extend beyond the cell its feet occupy.
+        var nearby = new HashSet<HexCoord>(cellSet);
+        foreach (HexCoord cell in cellSet)
+            for (int d = 0; d < 6; d++) nearby.Add(cell.Neighbor(d));
+        foreach (HexCoord cell in nearby)
+        {
+            GameObject visual = Map.GetCell(cell)?.Visual;
+            if (visual && visual.TryGetComponent<EcoPlaceholderTileView>(out _))
+                obstacles.AddRange(visual.GetComponentsInChildren<CapsuleCollider>());
+        }
+        if (obstacles.Count == 0) return;
+        path.Clear();
+        if (ClearSegment(feet, feet)) return;
+
+        // A restored or newly placed rock can cover the old spawn point.
+        float best = float.PositiveInfinity;
+        Vector3 safe = feet;
+        foreach (HexCoord cell in cellSet)
+        {
+            Vector3 origin = Centre(cell);
+            float inner = Map.CellSize * 0.5f - Margin;
+            for (int i = 0; i <= 64; i++)
+            {
+                float angle = i * 2.399963f;
+                Vector3 point = origin + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle))
+                    * (inner * Mathf.Sqrt(i / 64f));
+                float distance = (point - feet).sqrMagnitude;
+                if (distance >= best || !ClearSegment(point, point)) continue;
+                safe = point;
+                best = distance;
+            }
+        }
+        feet = safe;
+        Pose(0f);
+    }
+
+    // Residents are moved by Transform, so test the swept body against the same
+    // upright colliders as the player before accepting a route.
+    private bool ClearSegment(Vector3 from, Vector3 to)
+    {
+        Vector3 delta = to - from;
+        delta.y = 0;
+        float lengthSquared = delta.sqrMagnitude;
+        foreach (CapsuleCollider body in obstacles)
+        {
+            if (!body || !body.enabled || !body.gameObject.activeInHierarchy) continue;
+            Transform root = body.transform;
+            float scale = Mathf.Abs(root.lossyScale.x);
+            Vector3 center = root.TransformPoint(body.center);
+            if (center.y + body.height * scale * 0.5f < from.y + hoverHeight - hoverBob) continue;
+            Vector3 offset = center - from;
+            offset.y = 0;
+            float t = lengthSquared > 0f ? Mathf.Clamp01(Vector3.Dot(offset, delta) / lengthSquared) : 0f;
+            float clearance = body.radius * scale + modelSize * 0.32f;
+            if ((offset - t * delta).sqrMagnitude < clearance * clearance) return false;
+        }
+        return true;
+    }
+
+    private void PlanClearWalk(HexCoord here)
+    {
+        float inner = Map.CellSize * 0.5f - Margin;
+        int start = Random.Range(0, 6);
+        for (int i = 0; i < 6; i++)
+        {
+            HexCoord next = here.Neighbor((start + i) % 6);
+            if (!cellSet.Contains(next)) continue;
+            Vector3 a = Centre(here), b = Centre(next);
+            Vector3 along = Vector3.Cross(Vector3.up, (b - a).normalized);
+            float room = Mathf.Max(0f, HexMetrics.Radius(Map.CellSize) * 0.5f - Margin);
+            for (int j = 0; j < 6; j++)
+            {
+                Vector3 edge = (a + b) * 0.5f + along * Random.Range(-room, room);
+                if (!ClearSegment(feet, edge)) continue;
+                Vector2 p = Random.insideUnitCircle * inner;
+                Vector3 goal = b + new Vector3(p.x, 0, p.y);
+                if (!ClearSegment(edge, goal)) continue;
+                path.Enqueue(edge);
+                path.Enqueue(goal);
+                return;
+            }
+        }
+        // A local step can open a line of sight around a trunk on the next walk.
+        for (int i = 0; i < 24; i++)
+        {
+            Vector2 p = Random.insideUnitCircle * inner;
+            Vector3 goal = Centre(here) + new Vector3(p.x, 0, p.y);
+            if ((goal - feet).sqrMagnitude < 0.25f || !ClearSegment(feet, goal)) continue;
+            path.Enqueue(goal);
+            return;
+        }
+    }
+
     // Route: back to the centre of the cell it stands on, then centre to centre across habitat cells only (each
     // step crosses the edge two habitat cells share), then a point well inside the target cell. Every leg stays
     // inside habitat Hexes, and the body (half its size from the feet) never reaches a cell outside the habitat.
@@ -255,6 +369,11 @@ public sealed class HabitatAnimalView : MonoBehaviour
         path.Clear();
         HexCoord here = CellAt(feet);
         if (!cellSet.Contains(here)) { feet = Centre(NearestCell(feet)); here = CellAt(feet); }
+        if (obstacles.Count != 0)
+        {
+            PlanClearWalk(here);
+            return;
+        }
         var targets = new List<HexCoord>(cellSet);
         HexCoord goal = targets[Random.Range(0, targets.Count)];
         List<HexCoord> route = Route(here, goal);
