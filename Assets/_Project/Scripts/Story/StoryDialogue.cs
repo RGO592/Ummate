@@ -113,6 +113,12 @@ public sealed class StoryDialogue : MonoBehaviour
         shownAt = Time.unscaledTime;
     }
 
+    // A talk that failed midway must not leave the full-screen click blocker up.
+    public static void Abort()
+    {
+        if (instance != null && instance.canvas != null && instance.canvas.enabled) instance.Close();
+    }
+
     private void Close()
     {
         choosing = false;

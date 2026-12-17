@@ -18,9 +18,14 @@ public sealed class VillageWalkableArea : MonoBehaviour
         if (!terrain) return;
         PlaceOuterBoundaries();
         RepairPlaza();
-        foreach (Transform model in terrain.transform.parent)
+        AddTreeTrunks();
+        // Some fence runs are nested inside SM_Fence. The numbered lamps and benches are
+        // individual models too. Scene-authored footprints take priority over this fallback.
+        foreach (Transform model in terrain.transform.parent.GetComponentsInChildren<Transform>())
         {
             string n = model.name;
+            int suffix = n.LastIndexOf(" (", System.StringComparison.Ordinal);
+            if (suffix > 0 && n.EndsWith(")")) n = n.Substring(0, suffix);
             if (n.StartsWith("SM_Bridge_01"))
             {
                 foreach (MeshFilter mesh in model.GetComponentsInChildren<MeshFilter>())
@@ -28,7 +33,7 @@ public sealed class VillageWalkableArea : MonoBehaviour
                         mesh.gameObject.AddComponent<MeshCollider>().sharedMesh = mesh.sharedMesh;
                 continue;
             }
-            bool house = n.Contains("House") || n == "SM_Association" || n == "SM_Windmill";
+            bool house = n.StartsWith("SM_") && (n.Contains("House") || n == "SM_Association" || n == "SM_Windmill" || n == "SM_Shop");
             bool fence = n.StartsWith("SM_Fence_");
             bool round = n == "SM_Fountain" || n == "SM_Well" || n == "SM_Streetlight" || n == "SM_Sign_Post";
             if ((!house && !fence && !round && n != "SM_Bench" && n != "SM_Board" && n != "SM_Stop")
@@ -48,10 +53,20 @@ public sealed class VillageWalkableArea : MonoBehaviour
             }
             else
             {
-                size.x *= house ? .78f : .95f;
-                size.z *= house ? .78f : .95f;
+                if (fence)
+                {
+                    // Keep the full rail length. Low posts must not behave like walkable steps.
+                    size.x = Mathf.Max(.16f, size.x);
+                    size.z = Mathf.Max(.16f, size.z);
+                    size.y = Mathf.Max(1.6f, size.y);
+                }
+                else
+                {
+                    size.x *= house ? .9f : .95f;
+                    size.z *= house ? .9f : .95f;
+                }
                 Box(n, center, yaw, size);
-                if (n == "SM_Common_House_01")
+                if (model.name == "SM_Common_House_01")
                 {
                     // The entrance on the plaza side is on the face toward the fountain.
                     Vector3 toPlaza = Quaternion.Inverse(yaw) * (terrain.transform.parent.Find("SM_Fountain").position - center);
@@ -64,6 +79,31 @@ public sealed class VillageWalkableArea : MonoBehaviour
                     storeReturn.SetPositionAndRotation(edge + yaw * outward * 1.3f, Quaternion.LookRotation(yaw * outward));
                 }
             }
+        }
+    }
+
+    private void AddTreeTrunks()
+    {
+        // Terrain instances don't have child Transforms. Keep any native tree colliders
+        // and use only a trunk-sized capsule for the uncollided oak models in this village.
+        var data = terrain.terrainData;
+        var prototypes = data.treePrototypes;
+        var needsTrunk = new bool[prototypes.Length];
+        for (int i = 0; i < prototypes.Length; i++)
+        {
+            GameObject tree = prototypes[i].prefab;
+            needsTrunk[i] = tree && tree.name.StartsWith("SM_Oak") && !tree.GetComponentInChildren<Collider>();
+        }
+        Transform trunks = Anchor("OakTrunks", Vector3.zero, Quaternion.identity).transform;
+        foreach (TreeInstance tree in data.treeInstances)
+        {
+            if ((uint)tree.prototypeIndex >= needsTrunk.Length || !needsTrunk[tree.prototypeIndex]) continue;
+            Vector3 p = terrain.transform.position + Vector3.Scale(tree.position, data.size);
+            if (p.x > safetyWall.position.x || p.z < -22f || p.y < -.25f) continue;
+            var trunk = trunks.gameObject.AddComponent<CapsuleCollider>();
+            trunk.center = p + Vector3.up;
+            trunk.height = 2.2f;
+            trunk.radius = Mathf.Clamp(.22f * tree.widthScale, .16f, .36f);
         }
     }
 
@@ -85,6 +125,8 @@ public sealed class VillageWalkableArea : MonoBehaviour
         foreach (MeshFilter mesh in model.GetComponentsInChildren<MeshFilter>())
         {
             if (!mesh.sharedMesh) continue;
+            // A separate rail can be parented to another rail in the art prefab.
+            if (mesh.transform != model && mesh.name.StartsWith("SM_Fence_")) continue;
             Bounds local = mesh.sharedMesh.bounds;
             for (int i = 0; i < 8; i++)
             {

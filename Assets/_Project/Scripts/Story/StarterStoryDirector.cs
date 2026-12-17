@@ -27,7 +27,8 @@ public sealed class StarterStoryDirector : MonoBehaviour
     private Transform player;
     private int propsForScene = -1;
 
-    private Coroutine story;
+    private bool storyRunning;
+    private bool catMissingWarned;
     private float villageIdle;
     private const string HouseSeenFlag = "V03_house";
     private bool pendingReadyNotice;
@@ -104,10 +105,15 @@ public sealed class StarterStoryDirector : MonoBehaviour
             cat = found;
             if (cat != null) cat.TalkRequested += OnCatTalk;
         }
+        if (cat == null && !catMissingWarned)
+        {
+            catMissingWarned = true;
+            Debug.LogWarning($"StarterStoryDirector: {VillageScene}에 GuideCatPrompt가 없어 협회 도구 지급(V06)을 진행할 수 없습니다.");
+        }
         return log != null && inventory != null;
     }
 
-    private bool Busy => story != null || StoryDialogue.IsOpen;
+    private bool Busy => storyRunning || StoryDialogue.IsOpen;
     private bool VillageActive => SceneManager.GetActiveScene() == village;
     private QuestStatus Status(string id) => log.GetStatus(id);
     private bool Done(string quest, string objective) => log.GetStatus(quest) == QuestStatus.Completed || log.IsObjectiveDone(quest, objective);
@@ -145,17 +151,56 @@ public sealed class StarterStoryDirector : MonoBehaviour
         brewOrangePending = Status(Potion) == QuestStatus.Active && At(Potion, "brew_orange");
     }
 
+    // One talk at a time. The flag is set before the coroutine starts and cleared by the runner itself, so a talk
+    // that ends in its first frame or throws can never leave the director "busy" (that silently swallowed every
+    // later story F, e.g. the guild cat's V06 talk).
     private void Run(IEnumerator routine)
     {
-        if (story != null) return;
-        story = StartCoroutine(Wrap(routine));
+        if (storyRunning) return;
+        storyRunning = true;
+        StartCoroutine(RunTalks(routine));
     }
 
-    private IEnumerator Wrap(IEnumerator routine)
+    private void Later(IEnumerator routine)
     {
-        yield return routine;
-        story = null;
-        if (queued.Count > 0) story = StartCoroutine(Drain());
+        queued.Enqueue(routine);
+        if (storyRunning) return;
+        storyRunning = true;
+        StartCoroutine(RunTalks(null));
+    }
+
+    private IEnumerator RunTalks(IEnumerator first)
+    {
+        if (first != null) yield return Guarded(first);
+        while (queued.Count > 0)
+        {
+            // Not over build mode: its clicks place facilities.
+            while (StoryDialogue.IsOpen || InBuildMode) yield return null;
+            yield return Guarded(queued.Dequeue());
+        }
+        storyRunning = false;
+    }
+
+    // Steps a talk (and the routines it yields) by hand: an exception is logged and ends only that talk.
+    private static IEnumerator Guarded(IEnumerator routine)
+    {
+        var stack = new Stack<IEnumerator>();
+        stack.Push(routine);
+        while (stack.Count > 0)
+        {
+            IEnumerator top = stack.Peek();
+            bool more;
+            try { more = top.MoveNext(); }
+            catch (System.Exception error)
+            {
+                Debug.LogException(error);
+                StoryDialogue.Abort();
+                yield break;
+            }
+            if (!more) stack.Pop();
+            else if (top.Current is IEnumerator nested) stack.Push(nested);
+            else yield return top.Current;
+        }
     }
 
     private static IEnumerator Say(params L[] lines) => StoryDialogue.Play(lines);
@@ -244,7 +289,13 @@ public sealed class StarterStoryDirector : MonoBehaviour
 
     private void OnCatTalk(GameObject interactor)
     {
-        if (Busy || config == null || !Bind()) return;
+        if (config == null || !Bind()) return;
+        if (Busy)
+        {
+            // Only reachable while another talk is on screen or queued behind build mode; never a silent dead end.
+            Debug.Log("StarterStoryDirector: 다른 대화가 진행 중이라 고양이 대화를 건너뜁니다.");
+            return;
+        }
         if (Status(Prep) == QuestStatus.Locked && log.CurrentMain == null) Run(Arrival());
         else if (Status(Prep) == QuestStatus.Active && !Done(Prep, "guild_tools")) Run(GuildTools());
         else if (Status(Prep) == QuestStatus.Active)
@@ -384,23 +435,6 @@ public sealed class StarterStoryDirector : MonoBehaviour
 
     // Events arrive inside other components' updates; the talk starts as soon as nothing else is playing.
     private readonly Queue<IEnumerator> queued = new Queue<IEnumerator>();
-
-    private void Later(IEnumerator routine)
-    {
-        queued.Enqueue(routine);
-        if (story == null) story = StartCoroutine(Drain());
-    }
-
-    private IEnumerator Drain()
-    {
-        while (queued.Count > 0)
-        {
-            // Not over build mode: its clicks place facilities.
-            while (StoryDialogue.IsOpen || InBuildMode) yield return null;
-            yield return queued.Dequeue();
-        }
-        story = null;
-    }
 
     private bool InBuildMode
     {

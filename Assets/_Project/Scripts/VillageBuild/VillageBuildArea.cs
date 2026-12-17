@@ -25,7 +25,34 @@ public sealed class VillageBuildArea : MonoBehaviour
     private Collider[] overlaps = new Collider[32];
 
     public float GroundHeight => groundHeight;
-    public RectInt Cells => new RectInt(minCell.x, minCell.y, sizeInCells.x, sizeInCells.y);
+    private RectInt VillageCells => new RectInt(minCell, sizeInCells);
+    private RectInt bounds;
+
+    // Camera panning and save validation need the envelope of both the old village and the farm.
+    // FarmBuildZone disables its box on Awake, so read the authored corners, not Collider.bounds.
+    public RectInt Cells
+    {
+        get
+        {
+            if (bounds.width != 0) return bounds;
+            bounds = VillageCells;
+            foreach (FarmBuildZone zone in GetComponentsInChildren<FarmBuildZone>())
+            {
+                var box = zone.GetComponent<BoxCollider>();
+                Vector3 half = box.size * .5f;
+                for (int x = -1; x <= 1; x += 2)
+                for (int z = -1; z <= 1; z += 2)
+                {
+                    Vector3 point = box.transform.TransformPoint(box.center + new Vector3(x * half.x, 0f, z * half.z));
+                    bounds.xMin = Mathf.Min(bounds.xMin, Mathf.FloorToInt(point.x));
+                    bounds.yMin = Mathf.Min(bounds.yMin, Mathf.FloorToInt(point.z));
+                    bounds.xMax = Mathf.Max(bounds.xMax, Mathf.CeilToInt(point.x));
+                    bounds.yMax = Mathf.Max(bounds.yMax, Mathf.CeilToInt(point.z));
+                }
+            }
+            return bounds;
+        }
+    }
 
     public bool TryGroundPoint(Ray ray, out Vector3 point)
     {
@@ -47,8 +74,11 @@ public sealed class VillageBuildArea : MonoBehaviour
     // controller's cell list, so their colliders (a tree's is wider than its cell) are ignored here.
     public string FindStaticBlocker(RectInt cells)
     {
-        RectInt area = Cells;
-        if (cells.xMin < area.xMin || cells.yMin < area.yMin || cells.xMax > area.xMax || cells.yMax > area.yMax)
+        RectInt area = VillageCells;
+        bool inVillage = cells.xMin >= area.xMin && cells.yMin >= area.yMin &&
+                         cells.xMax <= area.xMax && cells.yMax <= area.yMax;
+        // Extending the camera rectangle must not open up the roads and grass between the two areas.
+        if (!inVillage && (Cells.Equals(area) || !FarmBuildZone.Allows(gameObject.scene, cells, groundHeight)))
             return "건설 구역 밖입니다.";
         foreach (Renderer surface in reservedSurfaces)
             if (surface != null && Overlaps(cells, surface.bounds)) return "길과 정거장에는 지을 수 없습니다.";

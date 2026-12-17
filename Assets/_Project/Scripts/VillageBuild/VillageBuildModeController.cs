@@ -228,6 +228,9 @@ public sealed class VillageBuildModeController : MonoBehaviour
     {
         foreach (VillagePlacedFacility facility in placed)
             if (facility != null && facility != moving && facility.Cells.Overlaps(cells)) return "이미 시설이 있습니다.";
+        // Fields and tree plots only inside the farm zone(s); checked for new positions (place / move) only.
+        if (FarmBuildZone.Restricts(Carried) && !FarmBuildZone.Allows(gameObject.scene, cells, area.GroundHeight))
+            return FarmBuildZone.OutsideMessage;
         return area.FindStaticBlocker(cells);
     }
 

@@ -3904,8 +3904,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 45e3646fcd140df4489da59b20890568, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  moveSpeed: 5
-  runSpeed: 8
+  moveSpeed: 4
+  runSpeed: 6.4
   modelFacingOffset: 0
   visualController: {fileID: 9100000, guid: 78aaec9e6a34411d9ae77daf626a42aa, type: 2}
   visualAvatar: {fileID: 9000000, guid: 7e604ad1029943b6a20c17421109a9d5, type: 3}
