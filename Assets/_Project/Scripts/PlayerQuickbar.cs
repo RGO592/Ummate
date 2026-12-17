@@ -17,6 +17,7 @@ public sealed class PlayerQuickbar : MonoBehaviour
     public int SelectedSlotNumber => selectedSlotIndex + 1;
     public ItemDefinition SelectedItem => GetSlotItem(selectedSlotIndex);
     public int SelectedQuantity => Inventory.GetQuantity(SelectedItem);
+    public bool HasAxeEquipped => SelectedItem != null && SelectedItem.IsAxe && SelectedQuantity > 0;
     private PlayerInventory Inventory => inventory != null ? inventory : (inventory = GetComponent<PlayerInventory>());
     // The scene's authored slots. New games start empty; saves from before slots were saved load this layout.
     private ItemDefinition[] authoredSlots;

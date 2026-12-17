@@ -34629,6 +34629,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameplayUI
   iconSet: {fileID: 11400000, guid: 942bf524f5ba4a3196e97c5fb855b735, type: 2}
   journalCover: {fileID: 21300000, guid: c82def39e2dd7a84987e72a1a11b96e6, type: 3}
+  journalPrefab: {fileID: 960864364, guid: 0d72648ebd1d4feb922ee39f3d11ad6c, type: 3}
   journalPages: {fileID: 0}
   journalBookmark: {fileID: 21300000, guid: 3017daf2e50428643a13af9545cdddb5, type: 3}
   journalClose: {fileID: 21300000, guid: 8f0c0789837070f488ae7b11e6f15bbb, type: 3}

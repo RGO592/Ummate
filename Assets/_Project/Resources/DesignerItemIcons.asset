@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::QuickbarIconSet
   entries:
   - item: {fileID: 11400000, guid: 64127eb25ca24cf6ab36609ab0cfa383, type: 2}
-    sprite: {fileID: 21300000, guid: 9cd966152ae91ed48b8d78b234ca44d4, type: 3}
+    sprite: {fileID: 21300000, guid: d983c012abf0aef050238d0c73dcfeba, type: 3}
   - item: {fileID: 11400000, guid: bf87fcc5c9914e91a56f03bd98f54810, type: 2}
-    sprite: {fileID: 21300000, guid: 9cd966152ae91ed48b8d78b234ca44d4, type: 3}
+    sprite: {fileID: 21300000, guid: b9cf24960f0ffe593d603a4e192658d6, type: 3}
   - item: {fileID: 11400000, guid: ec5bd5f63bd93e8061604f8c6770cfd9, type: 2}
     sprite: {fileID: 21300000, guid: 4f32eb1d7e499c3469cf9c50a0f7f682, type: 3}
   - item: {fileID: 11400000, guid: d48ee8a945ecf1740a8a626dd4419e73, type: 2}
@@ -37,3 +37,13 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: a334d60f2c2487746aa49a5af2788428, type: 3}
   - item: {fileID: 11400000, guid: 3eb5070756636484aae8cb58c609a9ba, type: 2}
     sprite: {fileID: 21300000, guid: fbcca5fc18dbd644f9141233d8cd807d, type: 3}
+  - item: {fileID: 11400000, guid: f1988dead6744963bf6638d8ab67abd0, type: 2}
+    sprite: {fileID: 21300000, guid: 269ed947573df14224024d9737be277a, type: 3}
+  - item: {fileID: 11400000, guid: edbb163edcf641b3bdf3ff37db369472, type: 2}
+    sprite: {fileID: 21300000, guid: 5a59a4cbb3500340c3df8b01b170815d, type: 3}
+  - item: {fileID: 11400000, guid: 1a58cc5a45da4514b82f1b5fd7a8bd45, type: 2}
+    sprite: {fileID: 21300000, guid: 715fa3bbc17523286440950fa7df0cd4, type: 3}
+  - item: {fileID: 11400000, guid: 55b0fde19c204f36abe19386fe2f4be2, type: 2}
+    sprite: {fileID: 21300000, guid: 6f20b62b139295692980e31fb53560a1, type: 3}
+  - item: {fileID: 11400000, guid: 2f001cb712fd4a72b739b737bb0fe6af, type: 2}
+    sprite: {fileID: 21300000, guid: 600934706466b924df0daab1da53accc, type: 3}

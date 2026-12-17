@@ -12,6 +12,7 @@ public sealed class StoreTradeView : MonoBehaviour
     [SerializeField] private Canvas popup;
     private readonly List<ItemDefinition> products = new();
     private readonly Transform[] cards = new Transform[5];
+    private readonly Vector2[] cardPositions = new Vector2[5];
     private TradingPostUI catalog;
     private PlayerInventory inventory;
     private PlayerWallet wallet;
@@ -64,6 +65,7 @@ public sealed class StoreTradeView : MonoBehaviour
         {
             int slot = i;
             cards[i] = main.Find($"ItemlistPanel/Itemlist_{i + 1:00}");
+            cardPositions[i] = ((RectTransform)cards[i]).anchoredPosition;
             LayoutProductCard(cards[i]);
             Hook(cards[i], () => Open(slot));
         }
@@ -203,17 +205,22 @@ public sealed class StoreTradeView : MonoBehaviour
         page = Mathf.Clamp(page, 0, last);
         previous.interactable = page > 0;
         next.interactable = page < last;
+        int visible = Mathf.Min(cards.Length, products.Count - page * cards.Length);
+        float shift = !selling && visible > 0
+            ? (cardPositions[cards.Length - 1].x - cardPositions[visible - 1].x) * .5f : 0f;
         for (int i = 0; i < cards.Length; i++)
         {
             int index = page * cards.Length + i;
             Transform card = cards[i];
+            ((RectTransform)card).anchoredPosition = cardPositions[i] + Vector2.right * shift;
             card.gameObject.SetActive(index < products.Count);
             if (index >= products.Count) continue;
             var item = products[index];
             SetIcon(card.Find("Itemicon"), item);
             // F11: the story marks the first harvest in the sell list.
+            string title = item.name == "StaminaPotion" ? "회복 물약" : item.DisplayName;
             card.Find("ItemnameText").GetComponent<TMP_Text>().text = selling && item == HighlightItem
-                ? $"<color=#D9531E>★ {item.DisplayName}</color>" : item.DisplayName;
+                ? $"<color=#D9531E>★ {title}</color>" : title;
             card.Find("AmountText").GetComponent<TMP_Text>().text = Price(item) + " G";
         }
         if (!selected) return;

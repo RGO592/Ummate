@@ -7,7 +7,6 @@ public sealed class EcoBuildAreaView : MonoBehaviour
     [SerializeField] private EcoGridManager grid;
     [SerializeField] private Material overlayMaterial;
     [SerializeField] private Material gridLineMaterial;
-    [SerializeField] private Color activeTint = new Color(0.54f, 0.733f, 0.38f, 1f);
     [SerializeField] private Color borderTint = new Color(0.92f, 1f, 0.82f, 0.95f);
     [SerializeField, Min(0.01f)] private float lineWidth = 0.14f;
     [SerializeField, Min(0.01f)] private float outerLineWidth = 0.22f;
@@ -44,20 +43,14 @@ public sealed class EcoBuildAreaView : MonoBehaviour
         cellState.SetPixels(pixels);
         cellState.Apply(false, false);
         Bounds bounds = grid.MapLocalBounds;
-        var directions = new Vector4[HexCoord.Directions.Count];
-        for (int d = 0; d < directions.Length; d++)
-            directions[d] = new Vector4(HexCoord.Directions[d].q, HexCoord.Directions[d].r, 0, 0);
         gridLineInstance = new Material(gridLineMaterial) { name = "HexGridLines_Runtime" };
         gridLineInstance.SetFloat("_HexWidth", grid.CellSize);
         gridLineInstance.SetFloat("_LineWidth", lineWidth);
         gridLineInstance.SetFloat("_BorderWidth", outerLineWidth);
-        gridLineInstance.SetFloat("_FillOnly", 0);
         gridLineInstance.SetVector("_MapMin", new Vector4(bounds.min.x, bounds.min.z, 0, 0));
         gridLineInstance.SetVector("_MapSize", new Vector4(bounds.size.x, bounds.size.z, 0, 0));
         gridLineInstance.SetVector("_MapDimensions", new Vector4(grid.MapColumns, grid.MapRows, 0, 0));
-        gridLineInstance.SetVectorArray("_HexDirections", directions);
         gridLineInstance.SetTexture("_CellState", cellState);
-        gridLineInstance.SetColor("_ActiveColor", activeTint);
         // Spirit's terrain supplies the ground in both modes. Only draw build lines.
         gridLines = EcoVisualUtil.Surface(overlayRoot.transform, "BuildHexLines", bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z,
             0.1f, borderTint, gridLineInstance);

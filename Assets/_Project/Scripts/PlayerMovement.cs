@@ -42,7 +42,8 @@ public sealed class PlayerMovement : MonoBehaviour
     private static readonly int WaterParameter = Animator.StringToHash("Water");
     private static readonly int HarvestParameter = Animator.StringToHash("Harvest");
     private static readonly int ChopParameter = Animator.StringToHash("Chop");
-    // Hand props (Resources/PlayerProps, built by PlayerActionAnimationBuilder) shown only while their action plays.
+    // Action props temporarily take precedence over the equipped tool.
+    private PlayerQuickbar quickbar;
     private const string WateringCanProp = "PlayerProps/WateringCan", AxeProp = "PlayerProps/Axe";
     private GameObject wateringCan, axe, activeProp;
     // While an action plays the player stands still (input ignored, no turning), then walks/idles again.
@@ -66,9 +67,16 @@ public sealed class PlayerMovement : MonoBehaviour
             if (visualAvatar != null) visualAnimator.avatar = visualAvatar;
             visualAnimator.runtimeAnimatorController = visualController;
             Transform hand = FindDeep(model.transform, "hand.R");
+            if (!hand && visualAnimator.isHuman)
+                hand = visualAnimator.GetBoneTransform(HumanBodyBones.RightHand);
             wateringCan = AttachProp(hand, WateringCanProp);
             axe = AttachProp(hand, AxeProp);
         }
+    }
+
+    private void Start()
+    {
+        quickbar = GameplayUI.PlayerData<PlayerQuickbar>(gameObject.scene);
     }
 
     private static GameObject AttachProp(Transform hand, string resource)
@@ -94,7 +102,6 @@ public sealed class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
-        if (activeProp != null && !IsActing) ShowProp(null); // Prop only for the length of its action.
         Keyboard keyboard = Keyboard.current;
         moveInput = Vector2.zero;
         runHeld = false;
@@ -232,6 +239,7 @@ public sealed class PlayerMovement : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (!IsActing) ShowProp(quickbar && quickbar.HasAxeEquipped ? axe : null);
         // Turn the visible body independently of physics rotation constraints/interpolation.
         // No input means no rotation update, preserving the last visible heading.
         if (visual == null || moveInput.sqrMagnitude < 0.0001f) return;

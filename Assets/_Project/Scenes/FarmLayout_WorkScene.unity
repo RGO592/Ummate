@@ -27541,6 +27541,9 @@ MonoBehaviour:
   developerSource: {fileID: 1385981131}
   developerGoldAmount: 1000
   buyCatalog:
+  - {fileID: 11400000, guid: 3208e0eca67ee604c9647d55200a0494, type: 2}
+  - {fileID: 11400000, guid: 58e02bd667bb4e02968c9e8ca9893cc7, type: 2}
+  - {fileID: 11400000, guid: b5bde02f8f41a972f98475f9d2c020e1, type: 2}
   - {fileID: 11400000, guid: 140d414445d24f8e9b5c03f6764f1ea5, type: 2}
   maxBuyQuantity: 99
 --- !u!4 &6400000042

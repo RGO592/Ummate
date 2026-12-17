@@ -11,7 +11,10 @@ public sealed class GameplayMinimap : MonoBehaviour
     private VillageBuildModeController villageBuild;
     private bool village;
     private RectTransform regionPlayer;
-    private Action<bool> selectRegion;
+    private EcoGridManager ecosystem;
+    private RenderTexture overview;
+    private enum Region { Forest, Village, Ecosystem }
+    private Action<Region> selectRegion;
     private Camera mapCamera;
     private RenderTexture texture;
     private Rigidbody player;
@@ -27,6 +30,10 @@ public sealed class GameplayMinimap : MonoBehaviour
     {
         tutorial = GameplayUI.Local<TutorialHud>(gameObject.scene);
         village = gameObject.scene.name == "FarmLayout_WorkScene";
+        if (gameObject.scene.name == "SpiritGridScene")
+        {
+            ecosystem = GameplayUI.Local<EcoGridManager>(gameObject.scene);
+        }
         if (village) villageBuild = GameplayUI.Local<VillageBuildModeController>(gameObject.scene);
         player = body;
         popup = map.gameObject;
@@ -59,7 +66,7 @@ public sealed class GameplayMinimap : MonoBehaviour
         button.onClick.AddListener(Open);
         DrawMap(frame, 130, marker);
         var area = map.Find("Popup_Background/Map Image");
-        if (!village && !tutorial) DrawMap(area, 545, marker);
+        if (!village && !tutorial && !ecosystem) DrawMap(area, 545, marker);
         var canvas = map.GetComponent<Canvas>();
         canvas.overrideSorting = true;
         canvas.sortingOrder = 250;
@@ -74,7 +81,7 @@ public sealed class GameplayMinimap : MonoBehaviour
         closeButton.targetGraphic = close.GetComponentInChildren<Image>(true);
         closeButton.targetGraphic.raycastTarget = true;
         closeButton.onClick.AddListener(Close);
-        if (tutorial || village)
+        if (tutorial || village || ecosystem)
         {
             var selected = map.Find("L_button/Select");
             selected.Find("Text (TMP)").GetComponent<TMPro.TMP_Text>().text = "숲길";
@@ -84,16 +91,6 @@ public sealed class GameplayMinimap : MonoBehaviour
             var forestIcon = selected.Find("icon").GetComponent<Image>();
             (forestIcon.sprite, icon.sprite) = (icon.sprite, forestIcon.sprite);
             BindRegions(area, selected, goal, tutorial ? tutorial.VillageMap : villageMap, forestPathMap, marker);
-        }
-        else if (gameObject.scene.name == "SpiritGridScene")
-        {
-            Transform selected = map.Find("L_button/Select"), other = map.Find("L_button/N_Select");
-            var a = selected.Find("Text (TMP)").GetComponent<TMPro.TMP_Text>();
-            var b = other.Find("Text (TMP)").GetComponent<TMPro.TMP_Text>();
-            (a.text, b.text) = (b.text, a.text);
-            var left = selected.Find("icon").GetComponent<Image>();
-            var right = other.Find("icon").GetComponent<Image>();
-            (left.sprite, right.sprite) = (right.sprite, left.sprite);
         }
         Follow();
     }
@@ -120,6 +117,23 @@ public sealed class GameplayMinimap : MonoBehaviour
         var size = ((RectTransform)area).rect.size;
         var illustration = sheet.gameObject.AddComponent<Image>();
         illustration.raycastTarget = false;
+        RectTransform ecoRow = null;
+        RawImage terrain = null;
+        if (ecosystem)
+        {
+            var locked = (RectTransform)forest.parent.Find("Locked");
+            ecoRow = (RectTransform)Instantiate(villageRow, forest.parent, false);
+            ecoRow.name = "Ecosystem";
+            ecoRow.anchoredPosition = locked.anchoredPosition;
+            locked.gameObject.SetActive(false);
+            ecoRow.Find("Text (TMP)").GetComponent<TMPro.TMP_Text>().text = "생태계 구역";
+            ecoRow.Find("icon").GetComponent<Image>().sprite = forest.Find("icon").GetComponent<Image>().sprite;
+            terrain = Rect("EcosystemMap", sheet).gameObject.AddComponent<RawImage>();
+            terrain.rectTransform.anchorMin = Vector2.zero;
+            terrain.rectTransform.anchorMax = Vector2.one;
+            terrain.rectTransform.sizeDelta = Vector2.zero;
+            terrain.raycastTarget = false;
+        }
         regionPlayer = MapPin("Player", sheet, marker);
         regionPlayer.pivot = new Vector2(.5f, 0);
 
@@ -140,22 +154,40 @@ public sealed class GameplayMinimap : MonoBehaviour
         var villageLabel = villageRow.Find("Text (TMP)").GetComponent<TMPro.TMP_Text>();
         float activeSize = forestLabel.fontSize, idleSize = villageLabel.fontSize;
 
-        void SelectRegion(bool showVillage)
+        var ecoButton = ecoRow ? RegionButton(ecoRow) : null;
+        void SelectRegion(Region region)
         {
+            bool showVillage = region == Region.Village;
+            bool showForest = region == Region.Forest;
+            bool showEco = region == Region.Ecosystem;
             Sprite art = showVillage ? villageArt : forestArt;
+            illustration.enabled = !showEco;
             illustration.sprite = art;
             sheet.sizeDelta = art.rect.size * Mathf.Min(size.x / art.rect.width, size.y / art.rect.height);
-            regionPlayer.gameObject.SetActive(showVillage == village);
-            forestButton.image.sprite = showVillage ? idle : active;
+            if (ecoButton)
+            {
+                terrain.enabled = showEco;
+                ecoButton.image.sprite = showEco ? active : idle;
+                ecoRow.Find("icon (1)").gameObject.SetActive(showEco);
+                if (showEco)
+                {
+                    if (!overview) overview = new RenderTexture(768, 768, 16, RenderTextureFormat.ARGB32);
+                    terrain.texture = overview;
+                    sheet.sizeDelta = Vector2.one * Mathf.Min(size.x, size.y);
+                }
+            }
+            regionPlayer.gameObject.SetActive(showEco || (showForest && tutorial) || (showVillage && village));
+            forestButton.image.sprite = showForest ? active : idle;
             villageButton.image.sprite = showVillage ? active : idle;
-            forest.Find("icon (1)").gameObject.SetActive(!showVillage);
+            forest.Find("icon (1)").gameObject.SetActive(showForest);
             villageRow.Find("icon (1)").gameObject.SetActive(showVillage);
-            forestLabel.fontSize = showVillage ? idleSize : activeSize;
+            forestLabel.fontSize = showForest ? activeSize : idleSize;
             villageLabel.fontSize = showVillage ? activeSize : idleSize;
         }
 
-        forestButton.onClick.AddListener(() => SelectRegion(false));
-        villageButton.onClick.AddListener(() => SelectRegion(true));
+        forestButton.onClick.AddListener(() => SelectRegion(Region.Forest));
+        villageButton.onClick.AddListener(() => SelectRegion(Region.Village));
+        if (ecoButton) ecoButton.onClick.AddListener(() => SelectRegion(Region.Ecosystem));
         selectRegion = SelectRegion;
     }
 
@@ -196,8 +228,9 @@ public sealed class GameplayMinimap : MonoBehaviour
         if (village && (PrologueSequence.IsPlaying || StoryDialogue.IsOpen ||
             PlayerFeedback.CurrentUntilClick != null || (villageBuild && villageBuild.IsBuildMode))) return;
         inputLease = lockInput();
-        selectRegion?.Invoke(true);
+        selectRegion?.Invoke(ecosystem ? Region.Ecosystem : Region.Village);
         popup.SetActive(true);
+        Follow();
     }
 
     internal void Close()
@@ -206,12 +239,13 @@ public sealed class GameplayMinimap : MonoBehaviour
         popup.SetActive(false);
         inputLease.Dispose();
         inputLease = null;
+        Follow();
     }
 
     private void LateUpdate()
     {
         Follow();
-        if ((tutorial || village) && !SceneTransitionService.IsTraveling && !StoryDialogue.IsOpen &&
+        if ((tutorial || village || ecosystem) && !SceneTransitionService.IsTraveling && !StoryDialogue.IsOpen &&
             Application.isFocused && Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame)
         {
             if (IsOpen) Close(); else Open();
@@ -222,6 +256,25 @@ public sealed class GameplayMinimap : MonoBehaviour
     private void Follow()
     {
         if (!player || !mapCamera) return;
+        if (ecosystem && IsOpen && regionPlayer.gameObject.activeSelf)
+        {
+            var bounds = ecosystem.MapBounds;
+            float radius = Mathf.Max(bounds.extents.x, bounds.extents.z) * 1.08f;
+            mapCamera.targetTexture = overview;
+            mapCamera.orthographicSize = radius;
+            mapCamera.transform.position = bounds.center + Vector3.up * 80;
+            Vector3 delta = player.position - bounds.center;
+            var rect = ((RectTransform)regionPlayer.parent).rect;
+            var pos = new Vector2(delta.x, delta.z) * (rect.width / (2 * radius));
+            regionPlayer.anchoredPosition = new Vector2(Mathf.Clamp(pos.x, rect.xMin + 22, rect.xMax - 22),
+                Mathf.Clamp(pos.y, rect.yMin, rect.yMax - 44));
+            return;
+        }
+        if (mapCamera.targetTexture != texture)
+        {
+            mapCamera.targetTexture = texture;
+            mapCamera.orthographicSize = 16;
+        }
         mapCamera.transform.position = new Vector3(player.position.x, 80, player.position.z);
         if (regionPlayer && IsOpen && regionPlayer.gameObject.activeSelf)
         {
@@ -253,5 +306,6 @@ public sealed class GameplayMinimap : MonoBehaviour
     {
         if (mapCamera) { mapCamera.targetTexture = null; Destroy(mapCamera.gameObject); }
         if (texture) { texture.Release(); Destroy(texture); }
+        if (overview) { overview.Release(); Destroy(overview); }
     }
 }

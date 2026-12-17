@@ -3,7 +3,6 @@ Shader "Susupjung/SpiritGrid/GridLines"
     Properties
     {
         _BaseColor ("Line Color", Color) = (0.92,1,0.82,0.95)
-        _ActiveColor ("Forest Ground", Color) = (0.54,0.733,0.38,1)
         _HexWidth ("Hex Flat-to-flat Width", Float) = 10
         _LineWidth ("Line Width", Float) = 0.14
         _BorderWidth ("Border Width", Float) = 0.22
@@ -12,7 +11,6 @@ Shader "Susupjung/SpiritGrid/GridLines"
         _MapSize ("Map Local Size", Vector) = (215,210.732,0,0)
         _MapDimensions ("Offset Columns / Rows", Vector) = (21,24,0,0)
         _CellState ("Map State (G present)", 2D) = "black" {}
-        _FillOnly ("Ground Fill Pass", Float) = 0
     }
     SubShader
     {
@@ -34,9 +32,8 @@ Shader "Susupjung/SpiritGrid/GridLines"
             struct Varyings { float4 positionCS : SV_POSITION; float2 localGround : TEXCOORD0; };
             TEXTURE2D(_CellState); SAMPLER(sampler_CellState);
             CBUFFER_START(UnityPerMaterial)
-            float4 _BaseColor, _ActiveColor, _MapMin, _MapSize, _MapDimensions;
-            float4 _HexDirections[6]; // Uploaded from HexCoord.Directions, never independently ordered.
-            float _HexWidth, _LineWidth, _BorderWidth, _MinPixelWidth, _FillOnly;
+            float4 _BaseColor, _MapMin, _MapSize, _MapDimensions;
+            float _HexWidth, _LineWidth, _BorderWidth, _MinPixelWidth;
             CBUFFER_END
             Varyings Vert(Attributes input)
             {
@@ -75,22 +72,21 @@ Shader "Susupjung/SpiritGrid/GridLines"
             }
             half4 Frag(Varyings input) : SV_Target
             {
+                float pixel = clamp(length(fwidth(input.localGround)), 0.00001, _HexWidth * 0.05);
                 float2 hex = WorldHex(input.localGround);
                 float2 state = State(hex);
                 clip(state.y - 0.5);
-                if (_FillOnly > 0.5) return _ActiveColor;
                 float2 offset = input.localGround - HexCenter(hex);
-                float pixel = max(length(fwidth(input.localGround)), 0.00001);
-                float lines = 0;
-                [unroll] for (int d = 0; d < 6; d++)
-                {
-                    float2 normal = normalize(HexCenter(_HexDirections[d].xy));
-                    float distanceToEdge = max(0, _HexWidth * 0.5 - dot(offset, normal));
-                    float2 other = State(hex + _HexDirections[d].xy);
-                    float boundary = 1.0 - other.y;
-                    float width = lerp(_LineWidth, _BorderWidth, boundary);
-                    lines = max(lines, Coverage(distanceToEdge, pixel, width));
-                }
+                // Fold the pointy-top hex into one quadrant. Only two edge normals remain.
+                float2 p = abs(offset);
+                float diagonal = dot(p, float2(0.5, 0.8660254037844386));
+                float distanceToEdge = _HexWidth * 0.5 - max(p.x, diagonal);
+                float sx = offset.x < 0 ? -1.0 : 1.0;
+                float sy = offset.y < 0 ? -1.0 : 1.0;
+                float2 neighbor = p.x >= diagonal ? float2(sx, 0) : float2((sx - sy) * 0.5, sy);
+                float width = lerp(_BorderWidth, _LineWidth, State(hex + neighbor).y);
+                float lines = Coverage(distanceToEdge, pixel, width);
+                clip(lines - 0.001);
                 return half4(_BaseColor.rgb, _BaseColor.a * lines);
             }
             ENDHLSL

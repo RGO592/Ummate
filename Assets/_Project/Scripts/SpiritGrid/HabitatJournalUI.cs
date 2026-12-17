@@ -30,6 +30,11 @@ public sealed class HabitatJournalUI : MonoBehaviour
 
     private HabitatCatalog catalog;
     private GameObject root;
+    private GameObject designerBook;
+    private Transform tabs, titles, cards, details;
+    private RectTransform selection;
+    private int region, animal;
+    private static readonly string[] ForestIds = { "bee", "rabbit", "squirrel", "otter", "deer" };
     private RectTransform listRoot, previewRoot;
     private TMP_Text nameText, stateText, requirementText;
     private readonly List<(HabitatDefinition habitat, Image background, TMP_Text label)> rows =
@@ -47,8 +52,10 @@ public sealed class HabitatJournalUI : MonoBehaviour
         questWindow = quests;
     }
 
-    public void BindBook(Sprite cover, Sprite pages, Sprite bookmark, Sprite close, TMP_FontAsset heading, TMP_FontAsset body)
+    public void BindBook(Sprite cover, Sprite pages, Sprite bookmark, Sprite close, TMP_FontAsset heading, TMP_FontAsset body,
+        GameObject prefab = null)
     {
+        designerBook = prefab;
         coverSprite = cover;
         panelSprite = pages;
         bookmarkSprite = bookmark;
@@ -131,6 +138,7 @@ public sealed class HabitatJournalUI : MonoBehaviour
     private void Refresh()
     {
         if (!IsOpen || root == null || catalog == null) return;
+        if (tabs) { RefreshBook(); return; }
         for (int i = 0; i < rows.Count; i++)
         {
             var row = rows[i];
@@ -183,11 +191,118 @@ public sealed class HabitatJournalUI : MonoBehaviour
         }
     }
 
-    // ---- Construction (runtime, same conventions as QuestWindow / TradingPostUI) ----
+    private void BuildBook()
+    {
+        root = Instantiate(designerBook, transform, false);
+        var canvas = root.GetComponent<Canvas>();
+        canvas.sortingOrder = sortingOrder;
+        var scaler = root.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+        foreach (Graphic graphic in root.GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
+        var dim = CreateRect("Dim", root.transform);
+        Stretch(dim);
+        dim.SetAsFirstSibling();
+        dim.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, .3f);
+        tabs = root.transform.Find("Tap_Panel");
+        titles = root.transform.Find("Selection Window/Title");
+        cards = root.transform.Find("Selection Window/Animal selection");
+        details = root.transform.Find("Animal Description");
+        selection = (RectTransform)cards.Find("Animal_Choice");
+        selection.gameObject.SetActive(true);
+        for (int i = 0; i < tabs.childCount; i++)
+        {
+            int tab = i;
+            BindChoice(tabs.GetChild(i), () => { region = tab; animal = 0; Refresh(); });
+            var group = cards.GetChild(i);
+            for (int j = 0; j < group.childCount; j++)
+            {
+                int index = j;
+                BindChoice(group.GetChild(j), () => { animal = index; Refresh(); });
+            }
+        }
+        var close = CreateButton("Close", root.transform, Close);
+        var closeRect = (RectTransform)close.transform;
+        closeRect.anchoredPosition = new Vector2(790, 387);
+        closeRect.sizeDelta = new Vector2(88, 89);
+        ApplySprite(close.image, closeSprite, PanelFallback);
+        Stretch(CreateText("Cross", closeRect, "×", 48, TextAlignmentOptions.Center).rectTransform);
+    }
+
+    private void BindChoice(Transform target, UnityEngine.Events.UnityAction action)
+    {
+        var hit = CreateButton("Select", target, action);
+        Stretch((RectTransform)hit.transform);
+        hit.image.color = Color.clear;
+    }
+
+    private HabitatDefinition ForestEntry(int index)
+    {
+        foreach (var habitat in catalog.Habitats)
+            if (habitat && habitat.Id == ForestIds[index]) return habitat;
+        return null;
+    }
+
+    private void RefreshBook()
+    {
+        for (int i = 0; i < tabs.childCount; i++)
+        {
+            bool active = i == region;
+            var tab = tabs.GetChild(i);
+            tab.Find(tab.name + "_on").gameObject.SetActive(active);
+            tab.Find(tab.name + "_off").gameObject.SetActive(!active);
+            titles.GetChild(i).gameObject.SetActive(active);
+            cards.GetChild(i).gameObject.SetActive(active);
+            details.GetChild(i).gameObject.SetActive(active);
+        }
+        var group = cards.GetChild(region);
+        for (int i = 0; i < group.childCount; i++)
+        {
+            var entry = region == 0 ? ForestEntry(i) : null;
+            bool found = entry && HabitatRecords.IsDiscovered(entry.Id);
+            foreach (Transform part in group.GetChild(i))
+                foreach (Transform state in part)
+                {
+                    if (state.name == "A_Undeveloped") state.gameObject.SetActive(!found);
+                    else if (state.name.StartsWith("A_Discovery")) state.gameObject.SetActive(found);
+                }
+        }
+        selection.position = group.GetChild(animal).position;
+        selected = region == 0 ? ForestEntry(animal) : null;
+        bool discovered = selected && HabitatRecords.IsDiscovered(selected.Id);
+        var pages = details.GetChild(region);
+        Transform page = null;
+        foreach (Transform candidate in pages)
+        {
+            // Desert and Snowfield each have five matching silhouettes and one shared page.
+            bool match = pages.childCount == 1 || candidate.name.StartsWith((animal + 1) + ".");
+            if (region == 0 && animal == 0) match &= candidate.name.EndsWith(discovered ? "_on" : "_off");
+            candidate.gameObject.SetActive(match);
+            if (match) page = candidate;
+        }
+        if (previewRoot) previewRoot.gameObject.SetActive(false);
+        if (!page) return;
+        var hint = page.Find("Hint/Background");
+        if (!hint) return;
+        var hidden = hint.Find("off");
+        if (hidden) hidden.gameObject.SetActive(!discovered);
+        if (discovered && !hint.Find("on"))
+        {
+            if (!previewRoot) previewRoot = CreateRect("Pattern", hint);
+            previewRoot.SetParent(hint, false);
+            Stretch(previewRoot);
+            previewRoot.gameObject.SetActive(true);
+            BuildPreview(selected, true);
+        }
+    }
+
+    // Retain the runtime book for scenes without the shared GameplayUI.
 
     private void EnsureBuilt()
     {
         if (root != null) return;
+        if (designerBook) { BuildBook(); return; }
         root = new GameObject("HabitatJournalCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         root.transform.SetParent(transform, false);
         Canvas canvas = root.GetComponent<Canvas>();

@@ -96,7 +96,8 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
             if (shownPrompt != null) SizePrompt();
         }
         // Story notices (first tools, harvest, potions) share the same appearance as their prompts.
-        storyTheme = gameObject.scene.name == "Lv_Tutorial_Scene" || gameObject.scene.name == "FarmLayout_WorkScene";
+        storyTheme = gameObject.scene.name == "Lv_Tutorial_Scene" || gameObject.scene.name == "FarmLayout_WorkScene"
+            || gameObject.scene.name == "SpiritGridScene";
         if (storyTheme)
         {
             if (untilClickPanel) StyleFeedback(untilClickPanel.GetComponent<Image>(), untilClickText);
@@ -235,6 +236,9 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
     private void LateUpdate()
     {
         RefreshPrompt();
+        if (spiritBuild && notifications?.area != null)
+            notifications.area.anchoredPosition = Vector2.up * (spiritBuild.IsBuildMode
+                ? Mathf.Max(notificationBottomOffset, 246f) : notificationBottomOffset);
         if (spiritBuild && toasts.entries.Count > 0)
         {
             // Clear the build bar and status line while the ecosystem tools are open.

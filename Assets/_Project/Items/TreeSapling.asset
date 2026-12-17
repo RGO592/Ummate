@@ -15,3 +15,5 @@ MonoBehaviour:
   displayName: "묘목"
   canSell: 0
   sellPrice: 0
+  canBuy: 1
+  buyPrice: 5

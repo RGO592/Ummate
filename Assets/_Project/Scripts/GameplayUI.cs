@@ -13,6 +13,7 @@ public sealed class GameplayUI : MonoBehaviour
 
     [Header("Habitat Journal")]
     [SerializeField] private Sprite journalCover, journalPages, journalBookmark, journalClose;
+    [SerializeField] private GameObject journalPrefab;
     [SerializeField] private TMPro.TMP_FontAsset journalTitleFont, journalBodyFont;
 
     [SerializeField] private Sprite mapMarker;
@@ -86,7 +87,7 @@ public sealed class GameplayUI : MonoBehaviour
         bagCanvas.overrideSorting = true;
         bagCanvas.sortingOrder = 250;
         quest.BindDesignerPopup(book.gameObject);
-        journal.BindBook(journalCover, journalPages, journalBookmark, journalClose, journalTitleFont, journalBodyFont);
+        journal.BindBook(journalCover, journalPages, journalBookmark, journalClose, journalTitleFont, journalBodyFont, journalPrefab);
         pause.BindDesignerMenu(menu.gameObject, inventory.Open, journal.Open, quest.Open);
 
         display.InventoryButton.onClick.AddListener(inventory.Open);

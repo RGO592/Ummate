@@ -24,17 +24,15 @@ public sealed class ChoppableTree : Interactable
     public int RemainingHits => isChopped ? 0 : Mathf.Max(0, RequiredHits - completedHits);
     public UnityEvent Chopped => onChopped;
 
-    // Optional: this item must be in the inventory to chop. Scene trees leave it empty.
+    // Planted trees can specify a particular axe. All trees require an equipped axe.
     public void RequireTool(ItemDefinition tool) => requiredTool = tool;
 
     public override string GetInteractionPrompt(GameObject interactor) => isChopped ? null : "나무 베기";
 
-    // A tree that needs a tool (TreePlot's, via RequireTool) is no target until the player owns that tool.
     public override bool IsAvailableTo(GameObject interactor)
     {
-        if (requiredTool == null) return true;
-        PlayerInventory inventory = interactor != null ? interactor.GetComponent<PlayerInventory>() : null;
-        return inventory != null && inventory.GetQuantity(requiredTool) > 0;
+        return !isChopped && interactor != null && interactor.TryGetComponent(out PlayerQuickbar bar)
+            && bar.HasAxeEquipped && (requiredTool == null || bar.SelectedItem == requiredTool);
     }
 
     public override void Interact(GameObject interactor)
@@ -47,10 +45,10 @@ public sealed class ChoppableTree : Interactable
             Debug.LogWarning($"{name}: 목재·Visual·Collider 연결을 확인해 주세요.", this);
             return;
         }
-        if (requiredTool != null && inventory.GetQuantity(requiredTool) < 1)
+        if (!IsAvailableTo(interactor))
         {
             AudioManager.Play(GameSfx.ActionFail);
-            PlayerFeedback.Notify($"{requiredTool.DisplayName}가 필요합니다.");
+            PlayerFeedback.Notify("퀵바에서 도끼를 선택해 주세요.");
             return;
         }
         // Energy per hit: checked before the hit changes anything, spent only after the hit counted.
