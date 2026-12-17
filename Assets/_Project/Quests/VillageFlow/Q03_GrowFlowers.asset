@@ -15,9 +15,9 @@ MonoBehaviour:
   id: Q03
   title: "꽃을 키워보자"
   description: "꽃 화단을 설치하고 꽃을 길러 보자. (임시 문구)"
-  category: 0
+  category: 1
   prerequisites:
-  - {fileID: 11400000, guid: c8eff64e1d1a2d814742308e93adf86b, type: 2}
+  - {fileID: 11400000, guid: 482f32f8206d4b119e317c7daed358cc, type: 2}
   objectives:
   - id: place_flower_bed
     description: "꽃 화단 1개 설치"

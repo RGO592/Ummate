@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::QuestDefinition
   id: Q05
   title: "교역소 이용하기"
-  description: "교역소에서 생산물을 팔아 시험 준비를 끝내고, 숲 자연 복원 시험장으로 가자. (임시 문구)"
+  description: "첫 수확물을 상점에 팔고, 그 돈으로 다음에 심을 기본 씨앗을 사 보자."
   category: 0
   prerequisites:
-  - {fileID: 11400000, guid: b720fe0a781f22e696984ce70dc5400f, type: 2}
+  - {fileID: 11400000, guid: c8eff64e1d1a2d814742308e93adf86b, type: 2}
   objectives:
   - id: sell_item
     description: "교역소에서 아이템 판매하기"
@@ -27,19 +27,20 @@ MonoBehaviour:
     navigationTargetId: trading_post
     navigationScene: 
     requiredAmount: 1
-    tip: "교역소에서 밀·꽃·목재 중\n하나를 팔아 보세요!"
-  - id: enter_forest
-    description: "숲 자연 복원 시험장에 도착하기"
-    eventType: 9
-    item: {fileID: 0}
-    target: SpiritGridScene
-    navigationTargetId: forest_exit
+    tip: "수확한 밀을 상점에서 팔아 보세요!\n판매 목록에 ★ 표시가 있어요."
+  - id: buy_seeds
+    description: "다음에 심을 기본 씨앗 구매하기"
+    eventType: 17
+    item: {fileID: 11400000, guid: 3208e0eca67ee604c9647d55200a0494, type: 2}
+    target: 
+    navigationTargetId: trading_post
     navigationScene: 
     requiredAmount: 1
-    tip: "시험 준비 끝!\n숲 자연 복원 시험장으로 가보자!"
+    tip: "수확한 작물을 판 돈으로\n다음에 심을 기본 씨앗을 구매해 주세요."
     startMessage: 
   sequentialObjectives: 1
-  retiredObjectiveIds: []
+  retiredObjectiveIds:
+  - enter_forest
   startItems: []
   startMessage: 
   startMessageUntilClick: 0

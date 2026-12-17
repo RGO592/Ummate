@@ -34628,10 +34628,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameplayUI
   iconSet: {fileID: 11400000, guid: 942bf524f5ba4a3196e97c5fb855b735, type: 2}
-  journalCover: {fileID: 21300000, guid: 97363d4af68441368487f6011cf4e769, type: 3}
-  journalPages: {fileID: 21300000, guid: 81427782b23a46bab3b01dd0b006f144, type: 3}
-  journalBookmark: {fileID: 21300000, guid: eb2e2bc217e7404c91229c3aaa46d620, type: 3}
-  journalClose: {fileID: 21300000, guid: 904c0edbe1d94a789d8dffd2cf8fbe8f, type: 3}
+  journalCover: {fileID: 21300000, guid: c82def39e2dd7a84987e72a1a11b96e6, type: 3}
+  journalPages: {fileID: 0}
+  journalBookmark: {fileID: 21300000, guid: 3017daf2e50428643a13af9545cdddb5, type: 3}
+  journalClose: {fileID: 21300000, guid: 8f0c0789837070f488ae7b11e6f15bbb, type: 3}
   journalTitleFont: {fileID: 11400000, guid: 14fb9003d80502a4a9995f1cdedd12d8, type: 2}
   journalBodyFont: {fileID: 11400000, guid: b7507e486a19eb747bf78548aea98bf4, type: 2}
   mapMarker: {fileID: 21300000, guid: b6b60655c6d244044a4a4aae58c5d158, type: 3}

@@ -128,6 +128,7 @@ public static class TradeService
             return BuyResult.Failed;
         }
         spent = (int)total;
+        QuestEvents.Raise(QuestEventType.ItemBought, item);
         return BuyResult.Bought;
     }
 }

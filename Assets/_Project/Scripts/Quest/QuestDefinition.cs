@@ -63,6 +63,10 @@ public sealed class QuestDefinition : ScriptableObject
     private string[] retiredObjectiveIds = new string[0];
     [SerializeField, Tooltip("Transition quest: completes by itself on the frame after it becomes Active (or after a load that left it Active). No player action; its objectives are filled in.")]
     private bool completeOnStart;
+    [SerializeField, Tooltip("Never starts from its prerequisites alone: a story controller calls QuestLog.StartManual when the scene introduces it (e.g. V00 after the village arrival talk).")]
+    private bool manualStart;
+    [SerializeField, Tooltip("A quest added after saves existed: a save that predates it (has no entry for it) loads it as Completed, so an older run never has to replay an intro it already got past.")]
+    private bool assumeCompletedInOlderSaves;
 
     [Header("Start (granted once, when the quest becomes Active during play)")]
     [SerializeField] private ItemGrant[] startItems = new ItemGrant[0];
@@ -86,6 +90,8 @@ public sealed class QuestDefinition : ScriptableObject
     public bool SequentialObjectives => sequentialObjectives;
     public string[] RetiredObjectiveIds => retiredObjectiveIds ?? new string[0];
     public bool CompleteOnStart => completeOnStart;
+    public bool ManualStart => manualStart;
+    public bool AssumeCompletedInOlderSaves => assumeCompletedInOlderSaves;
     public ItemGrant[] StartItems => startItems ?? new ItemGrant[0];
     public string StartMessage => startMessage;
     public bool StartMessageUntilClick => startMessageUntilClick;

@@ -54,12 +54,8 @@ MonoBehaviour:
     navigationTargetId: village_field
     navigationScene: 
     requiredAmount: 1
-    tip: "집에서 잠을 자면 밀이 자라요.\n다 자란 밀을 F로 수확하세요!"
-  startItems:
-  - item: {fileID: 11400000, guid: 3208e0eca67ee604c9647d55200a0494, type: 2}
-    quantity: 3
-  - item: {fileID: 11400000, guid: d48ee8a945ecf1740a8a626dd4419e73, type: 2}
-    quantity: 1
+    tip: "물을 준 밀이 자라는 동안 잠시 기다려요.\n다 자란 밀을 F로 수확하세요!"
+  startItems: []
   startMessage: 
   startMessageUntilClick: 0
   rewardItems: []

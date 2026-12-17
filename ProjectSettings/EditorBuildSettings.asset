@@ -20,6 +20,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/StoreScene.unity
     guid: ba73cb32e4fcd4548929d59adefb729d
+  - enabled: 1
+    path: Assets/_Project/Scenes/Lv_Tutorial_Scene.unity
+    guid: 5ecbf98e5f50d164d8f4e961e015cfb5
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

@@ -32,6 +32,8 @@ public sealed class GameSaveData
     // Added after v1 shipped. Older saves have no field (null) and new games write none (empty):
     // both start the quest line from its first quest. Quests missing from a save load as Locked.
     public QuestSaveState[] quests;
+    // Added after v1 shipped. One-time story beats already seen (e.g. the first house visit). Older saves: null = none.
+    public string[] storyFlags;
     // Added after v1 shipped. Older saves and scenes without village build mode have none: nothing is placed.
     public VillageFacilityState[] villageFacilities;
     // Added after v1 shipped. Older saves have no field and keep this initializer (-1): they load with full energy.

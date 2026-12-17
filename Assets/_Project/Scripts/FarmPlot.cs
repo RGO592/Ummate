@@ -34,6 +34,19 @@ public sealed class FarmPlot : Interactable
     private string CropName => CurrentCrop == CropKind.Corn ? "옥수수" : "밀";
     // Quest events identify the crop by its produce item (wheat / corn).
     private ItemDefinition Produce => CurrentCrop == CropKind.Corn ? corn : wheat;
+    // Story hook: the opening tutorial grows the very first watered crop on a short timer instead of a night.
+    public static event System.Action<FarmPlot> Watered;
+
+    public bool CompleteGrowthNow()
+    {
+        if (state != CropState.Growing) return false;
+        GrowthDays = RequiredGrowthDays;
+        state = CropState.ReadyToHarvest;
+        RefreshAppearance();
+        Log($"{CropName} 성장 완료! 수확할 수 있습니다.");
+        return true;
+    }
+
     public bool WateredToday => gameDay != null && wateredDay == gameDay.CurrentDay;
     public bool SaveReferencesValid => gameDay != null;
 
@@ -225,6 +238,7 @@ public sealed class FarmPlot : Interactable
             PlayerMovement.Of(interactor)?.PlayWater(this);
             AudioManager.Play(GameSfx.WaterCrop);
             QuestEvents.Raise(QuestEventType.CropWatered, Produce);
+            Watered?.Invoke(this);
         }
         finally { interacting = false; }
     }

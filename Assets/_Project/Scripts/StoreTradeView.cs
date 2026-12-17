@@ -30,6 +30,9 @@ public sealed class StoreTradeView : MonoBehaviour
     private int page, quantity;
     private float smileUntil;
 
+    // Set by the opening story while the first crop is waiting to be sold. Null = no mark.
+    public static ItemDefinition HighlightItem { get; set; }
+
     private void Start()
     {
         icons = Resources.Load<QuickbarIconSet>("DesignerItemIcons");
@@ -193,7 +196,9 @@ public sealed class StoreTradeView : MonoBehaviour
             if (index >= products.Count) continue;
             var item = products[index];
             SetIcon(card.Find("Itemicon"), item);
-            card.Find("ItemnameText").GetComponent<TMP_Text>().text = item.DisplayName;
+            // F11: the story marks the first harvest in the sell list.
+            card.Find("ItemnameText").GetComponent<TMP_Text>().text = selling && item == HighlightItem
+                ? $"<color=#D9531E>★ {item.DisplayName}</color>" : item.DisplayName;
             card.Find("AmountText").GetComponent<TMP_Text>().text = Price(item) + " G";
         }
         if (!selected) return;

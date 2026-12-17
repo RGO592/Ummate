@@ -40,7 +40,8 @@ public sealed class SceneTransitionService : MonoBehaviour
             && destinationName == "SpiritGridScene";
         // Resolve the return route before this call: destination may be a full scene path.
         // RestoreLocation uses its own coroutine and never enters this presentation path.
-        bool toVillage = source.name == "SpiritGridScene" && destinationName == "FarmLayout_WorkScene";
+        bool toVillage = (source.name == "SpiritGridScene" || source.name == "Lv_Tutorial_Scene")
+            && destinationName == "FarmLayout_WorkScene";
         bool useSequence = toForest || toVillage;
         instance.StartCoroutine(instance.Transition(source, localPlayer, destination, spawnId,
             Mathf.Max(0f, fadeDuration), useSequence, returningToVillage: toVillage));

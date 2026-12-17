@@ -13,3 +13,8 @@ MonoBehaviour:
   m_Name: WheatSeeds
   m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
   displayName: "\uBC00 \uC528\uC557"
+  canSell: 0
+  sellPrice: 0
+  canBuy: 1
+  buyPrice: 5
+  energyRestore: 0

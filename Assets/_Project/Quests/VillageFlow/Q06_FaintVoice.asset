@@ -17,7 +17,7 @@ MonoBehaviour:
   description: "시험장에 도착하니 어디선가 희미한 목소리가 들려. 나에게만 들리는 걸까? (임시 문구)"
   category: 0
   prerequisites:
-  - {fileID: 11400000, guid: 27c4dd5718abc79529a6b189746b467d, type: 2}
+  - {fileID: 11400000, guid: 482f32f8206d4b119e317c7daed358cc, type: 2}
   objectives:
   - id: place_flower
     description: "시험 과제: 꽃 환경을 배치해 보자."

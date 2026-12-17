@@ -93,9 +93,11 @@ public sealed class QuestLog : MonoBehaviour
         get
         {
             if (inventory == null || wallet == null || quests == null || quests.Length == 0 || quests.Any(q => q == null)) return false;
-            string[] ids = quests.Select(q => q.Id).ToArray();
+            // Story quests registered by StarterStoryConfig count as part of the list (Q01 follows V02).
+            QuestDefinition[] all = quests.Concat(StoryQuests().Where(q => !quests.Any(s => s.Id == q.Id))).ToArray();
+            string[] ids = all.Select(q => q.Id).ToArray();
             if (ids.Any(string.IsNullOrWhiteSpace) || ids.Distinct().Count() != ids.Length) return false;
-            foreach (QuestDefinition quest in quests)
+            foreach (QuestDefinition quest in all)
             {
                 string[] objectiveIds = quest.Objectives.Select(o => o != null ? o.id : null).ToArray();
                 if (objectiveIds.Any(string.IsNullOrWhiteSpace) || objectiveIds.Distinct().Count() != objectiveIds.Length) return false;
@@ -209,6 +211,24 @@ public sealed class QuestLog : MonoBehaviour
         if (quests == null) return;
         foreach (QuestDefinition quest in quests)
             if (quest != null && Find(quest.Id) == null) entries.Add(new Entry(quest));
+        // Story quests registered by data (Resources StarterStoryConfig) without editing the scene's list.
+        // Listing one in the scene as well is harmless: each id is added once.
+        StarterStoryConfig story = StarterStoryConfig.Instance;
+        if (story == null) return;
+        foreach (StarterStoryConfig.QuestInsert insert in story.Quests)
+        {
+            if (insert == null || insert.quest == null || Find(insert.quest.Id) != null) continue;
+            int index = entries.FindIndex(e => e.Definition.Id == insert.insertBeforeId);
+            entries.Insert(index >= 0 ? index : entries.Count, new Entry(insert.quest));
+        }
+    }
+
+    private static IEnumerable<QuestDefinition> StoryQuests()
+    {
+        StarterStoryConfig story = StarterStoryConfig.Instance;
+        if (story == null) yield break;
+        foreach (StarterStoryConfig.QuestInsert insert in story.Quests)
+            if (insert != null && insert.quest != null) yield return insert.quest;
     }
 
     private Entry Find(string id)
@@ -308,7 +328,7 @@ public sealed class QuestLog : MonoBehaviour
         List<Entry> started = null;
         foreach (Entry entry in entries)
         {
-            if (entry.Status != QuestStatus.Locked) continue;
+            if (entry.Status != QuestStatus.Locked || entry.Definition.ManualStart) continue;
             if (!entry.Definition.Prerequisites.All(p => p != null && GetStatus(p.Id) == QuestStatus.Completed)) continue;
             entry.Status = QuestStatus.Active;
             Array.Clear(entry.Progress, 0, entry.Progress.Length);
@@ -482,8 +502,11 @@ public sealed class QuestLog : MonoBehaviour
                 if (index < 0) return Fail($"저장 파일의 퀘스트 목표({state.id}/{objective.id})가 현재 데이터에 없습니다.", out error);
                 if (objective.progress < 0 || objective.progress > entry.GetRequired(index)) return Fail("퀘스트 진행도 오류", out error);
             }
+            // A prerequisite missing from an older save counts as done when it is one of the "assume completed" intros.
             if (state.state != QuestStatus.Locked && entry.Definition.Prerequisites.Any(p =>
-                    !byId.TryGetValue(p.Id, out GameSaveData.QuestSaveState before) || before.state != QuestStatus.Completed))
+                    !byId.TryGetValue(p.Id, out GameSaveData.QuestSaveState before)
+                        ? !p.AssumeCompletedInOlderSaves
+                        : before.state != QuestStatus.Completed))
                 return Fail("퀘스트 진행 순서 오류", out error);
         }
         return true;
@@ -513,6 +536,14 @@ public sealed class QuestLog : MonoBehaviour
             entry.Status = QuestStatus.Locked;
             Array.Clear(entry.Progress, 0, entry.Progress.Length);
         }
+        // A quest added after this save was written but marked "assume completed" (story intros such as V00/P01)
+        // loads as done, so an older run continues where it was instead of replaying them.
+        foreach (Entry entry in entries)
+        {
+            if (!entry.Definition.AssumeCompletedInOlderSaves || saved.Any(s => s != null && s.id == entry.Definition.Id)) continue;
+            entry.Status = QuestStatus.Completed;
+            for (int i = 0; i < entry.ObjectiveCount; i++) entry.Progress[i] = entry.GetRequired(i);
+        }
         foreach (GameSaveData.QuestSaveState state in saved)
         {
             Entry entry = Find(state.id);
@@ -529,6 +560,42 @@ public sealed class QuestLog : MonoBehaviour
         // A quest added to the data after this save was written opens quietly; nothing is granted.
         ActivateEligible(grant: false, announce: false);
         NotifyChanged();
+    }
+
+    // ---- Story ----
+
+    // Starts a Manual Start quest (QuestDefinition.ManualStart) once its prerequisites are complete, with the
+    // usual start toast and start items. False when it is unknown, already started or still blocked.
+    public bool StartManual(string id)
+    {
+        EnsureBuilt();
+        Entry entry = Find(id);
+        if (entry == null || entry.Status != QuestStatus.Locked || processing) return false;
+        if (!entry.Definition.Prerequisites.All(p => p != null && GetStatus(p.Id) == QuestStatus.Completed)) return false;
+        entry.Status = QuestStatus.Active;
+        Array.Clear(entry.Progress, 0, entry.Progress.Length);
+        Debug.Log($"새 퀘스트: {entry.Definition.Id} {entry.Definition.Title}", this);
+        AudioManager.Play(GameSfx.QuestStart);
+        PlayerFeedback.Toast($"새 퀘스트: {entry.Definition.Title}");
+        if (entry.Definition.StartMessageUntilClick) PlayerFeedback.NotifyUntilClick(entry.Definition.StartMessage);
+        else PlayerFeedback.Toast(entry.Definition.StartMessage);
+        GrantItems(entry.Definition.StartItems, entry.Definition);
+        SyncHabitatObjectives(new[] { entry });
+        ScheduleDueQuests();
+        NotifyChanged();
+        return true;
+    }
+
+    // The objective an Active quest is on: the first unfinished one (sequential or not). Null when the quest is
+    // not Active or has nothing left.
+    public string CurrentObjectiveId(string questId)
+    {
+        EnsureBuilt();
+        Entry entry = Find(questId);
+        if (entry == null || entry.Status != QuestStatus.Active) return null;
+        for (int i = 0; i < entry.ObjectiveCount; i++)
+            if (!entry.IsObjectiveDone(i)) return entry.Definition.Objectives[i].id;
+        return null;
     }
 
     // ---- Development ----

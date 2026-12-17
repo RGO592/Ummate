@@ -30,6 +30,16 @@ MonoBehaviour:
       clips: []
       volume: 1
       minInterval: 0
+  - sceneName: Lv_Tutorial_Scene
+    bgm:
+      clips:
+      - {fileID: 8300000, guid: 9cbe85153fdb4ba5b9044eb238056f51, type: 3}
+      volume: 1
+      minInterval: 0
+    ambience:
+      clips: []
+      volume: 1
+      minInterval: 0
   - sceneName: FarmLayout_WorkScene
     bgm:
       clips:

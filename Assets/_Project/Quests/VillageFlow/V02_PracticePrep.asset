@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e482e40644fa45e1966ef6af8034cc4e, type: 3}
+  m_Name: V02_PracticePrep
+  m_EditorClassIdentifier: Assembly-CSharp::QuestDefinition
+  id: V02
+  title: "첫 실습을 위한 준비"
+  description: "상점과 협회에 들러 실습에 필요한 물품과 도구를 받아 오자. 어느 곳부터 가도 괜찮아."
+  category: 0
+  prerequisites: []
+  objectives:
+  - id: shop_supplies
+    description: "상점에서 물품 받기"
+    eventType: 16
+    item: {fileID: 0}
+    target: shop_supplies
+    excludedTargets: []
+    requiredAmount: 1
+    tip: "상점에 들어가 주인에게 인사해 보세요."
+    startMessage: 
+    navigationTargetId: trading_post
+    navigationScene: 
+  - id: guild_tools
+    description: "협회에서 도구 받기"
+    eventType: 16
+    item: {fileID: 0}
+    target: guild_tools
+    excludedTargets: []
+    requiredAmount: 1
+    tip: "협회 앞에서 기다리는 고양이에게\n[F]로 말을 걸어 보세요."
+    startMessage: 
+    navigationTargetId: 
+    navigationScene: 
+  sequentialObjectives: 0
+  retiredObjectiveIds: []
+  completeOnStart: 0
+  manualStart: 1
+  assumeCompletedInOlderSaves: 1
+  startItems: []
+  startMessage: 
+  startMessageUntilClick: 0
+  rewardItems: []
+  rewardGold: 0
+  pendingRewards: []

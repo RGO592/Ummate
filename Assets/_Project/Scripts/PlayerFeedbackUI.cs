@@ -83,6 +83,7 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
     private Image themePanel;
     private TMP_Text themeText;
     private SpiritBuildModeController spiritBuild;
+    private bool storyTheme;
 
     public void SetFeedbackTheme(Image panel, TMP_Text label)
     {
@@ -94,15 +95,27 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
             StyleFeedback(promptPanel.GetComponent<Image>(), promptText);
             if (shownPrompt != null) SizePrompt();
         }
-        // A quest can announce itself before the scene's shared HUD finishes binding.
-        if (toasts == null || toasts.entries.Count == 0) return;
-        foreach (Entry entry in toasts.entries)
+        // Story notices (first tools, harvest, potions) share the same appearance as their prompts.
+        storyTheme = gameObject.scene.name == "Lv_Tutorial_Scene" || gameObject.scene.name == "FarmLayout_WorkScene";
+        if (storyTheme)
+        {
+            if (untilClickPanel) StyleFeedback(untilClickPanel.GetComponent<Image>(), untilClickText);
+            Restyle(notifications);
+        }
+        Restyle(toasts);
+    }
+
+    // A quest can announce itself before the scene's shared HUD finishes binding.
+    private void Restyle(Stack stack)
+    {
+        if (stack == null || stack.entries.Count == 0) return;
+        foreach (Entry entry in stack.entries)
         {
             TMP_Text text = entry.rect.GetComponentInChildren<TMP_Text>(true);
             StyleFeedback(entry.rect.GetComponent<Image>(), text);
-            SizeEntry(toasts, text, entry.rect);
+            SizeEntry(stack, text, entry.rect);
         }
-        Layout(toasts, snapNewest: true);
+        Layout(stack, snapNewest: true);
     }
 
     private void StyleFeedback(Image background, TMP_Text label)
@@ -133,6 +146,47 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
     private RectTransform promptPanel;
     private TMP_Text promptText;
     private string shownPrompt;
+    private string fieldHint, growthHint;
+    private int growthSeconds;
+    private bool actionPrompt;
+    private readonly Collider[] fieldHits = new Collider[32];
+
+    // The narrative controller supplies receipt flags and the actual timer. No inventory checks or gates here.
+    public void ShowPreparationHint(bool supplies, bool tools)
+    {
+        fieldHint = (supplies, tools) switch
+        {
+            (false, false) => "상점에서 물품을, 협회에서 도구를 받아 오세요.",
+            (false, true) => "상점에서 물품을 받아 오세요.",
+            (true, false) => "협회에서 도구를 받아 오세요.",
+            _ => null
+        };
+    }
+
+    public void ShowGrowthHint(int secondsRemaining)
+    {
+        if (growthSeconds == secondsRemaining) return;
+        growthSeconds = secondsRemaining;
+        growthHint = secondsRemaining > 0 ? $"성장 중... {secondsRemaining}초" : null;
+    }
+
+    private bool NearField()
+    {
+        // Before the first plot is placed there is only the story's practice area.
+        var config = StarterStoryConfig.Instance;
+        if (config)
+        {
+            var offset = interactor.transform.position - config.FieldHintPosition;
+            offset.y = 0;
+            if (offset.sqrMagnitude <= config.FieldHintRadius * config.FieldHintRadius) return true;
+        }
+        // Empty plots without seeds are deliberately excluded from PlayerInteractor's F targets.
+        int count = Physics.OverlapSphereNonAlloc(interactor.transform.position, interactor.InteractionDistance,
+            fieldHits, ~0, QueryTriggerInteraction.Collide);
+        for (int i = 0; i < count; ++i)
+            if (fieldHits[i].GetComponentInParent<FarmPlot>()) return true;
+        return false;
+    }
     private RectTransform untilClickPanel;
     private CanvasGroup untilClickGroup;
     private TMP_Text untilClickText;
@@ -197,22 +251,38 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
     {
         string prompt = null;
         // Modal UI and sleep disable PlayerInteractor through their existing input lock lists, which hides this too.
-        if (interactor != null && interactor.isActiveAndEnabled && !SceneTransitionService.IsTraveling)
+        if (interactor != null && interactor.isActiveAndEnabled && !SceneTransitionService.IsTraveling && !StoryDialogue.IsOpen)
         {
             Interactable target = interactor.FindTarget();
+            if (fieldHint != null && (target is FarmPlot || (target == null && NearField())))
+            {
+                SetPrompt(fieldHint, false);
+                return;
+            }
             if (target != null) prompt = target.GetInteractionPrompt(interactor.gameObject);
+            if (growthHint != null && string.IsNullOrEmpty(prompt))
+            {
+                SetPrompt(growthHint, false);
+                return;
+            }
+            if (target is FarmPlot)
+            {
+                if (prompt == "씨앗 심기") prompt = "퀵바에서 씨앗 선택 후 심기";
+                else if (prompt == "물 주기") prompt = "물뿌리개 선택 후 물 주기";
+            }
         }
         SetPrompt(prompt);
     }
 
-    private void SetPrompt(string prompt)
+    private void SetPrompt(string prompt, bool action = true)
     {
         if (string.IsNullOrWhiteSpace(prompt)) prompt = null;
-        if (prompt == shownPrompt || promptPanel == null) return;
+        if ((prompt == shownPrompt && action == actionPrompt) || promptPanel == null) return;
+        actionPrompt = action;
         shownPrompt = prompt;
         promptPanel.gameObject.SetActive(prompt != null);
         if (prompt == null) return;
-        promptText.text = $"<b>[{interactKeyLabel}]</b>  {prompt}";
+        promptText.text = action ? $"<b>[{interactKeyLabel}]</b>  {prompt}" : prompt;
         SizePrompt();
     }
 
@@ -250,12 +320,12 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
         RectTransform rect = CreateRect("Notification", stack.area);
         rect.anchorMin = rect.anchorMax = rect.pivot = stack.anchor;
         var background = rect.gameObject.AddComponent<Image>();
-        if (stack != toasts) ApplySprite(background, notificationSprite);
         CanvasGroup group = rect.gameObject.AddComponent<CanvasGroup>();
         group.alpha = 0f;
         group.blocksRaycasts = group.interactable = false;
         TMP_Text text = CreateText("Text", rect, message, stack.fontSize);
-        if (stack == toasts) StyleFeedback(background, text);
+        if (stack == toasts || storyTheme) StyleFeedback(background, text);
+        else ApplySprite(background, notificationSprite);
         Stretch((RectTransform)text.transform);
         text.rectTransform.offsetMin = new Vector2(stack.insetX, stack.insetY);
         text.rectTransform.offsetMax = new Vector2(-stack.insetX, -stack.insetY);
@@ -446,6 +516,7 @@ public sealed class PlayerFeedbackUI : MonoBehaviour
         untilClickGroup = untilClickPanel.gameObject.AddComponent<CanvasGroup>();
         untilClickGroup.blocksRaycasts = untilClickGroup.interactable = false;
         untilClickText = CreateText("Text", untilClickPanel, "", 19f);
+        if (storyTheme) StyleFeedback(untilClickPanel.GetComponent<Image>(), untilClickText);
         Stretch((RectTransform)untilClickText.transform);
         untilClickText.rectTransform.offsetMin = new Vector2(TextInsetX, TextInsetY);
         untilClickText.rectTransform.offsetMax = new Vector2(-TextInsetX, -TextInsetY);

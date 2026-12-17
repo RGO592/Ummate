@@ -12,6 +12,7 @@ internal sealed class DesignerQuestPopup
     private readonly RectTransform list;
     private readonly Transform template;
     private readonly TMP_Text title, status, description, objectives, rewards, empty;
+    private readonly bool tutorial;
     private QuestStatus tab;
     private QuestLog source;
     private QuestLog.Entry selected;
@@ -33,6 +34,7 @@ internal sealed class DesignerQuestPopup
     private DesignerQuestPopup(Transform paper)
     {
         this.paper = paper;
+        tutorial = GameplayUI.Local<TutorialHud>(paper.gameObject.scene);
         template = paper.Find("Category_2");
         empty = Label("Text (TMP)");
         title = Label("Quest Name");
@@ -46,6 +48,14 @@ internal sealed class DesignerQuestPopup
         // Keep the authored headings above their respective text blocks.
         ((RectTransform)paper.Find("category")).anchoredPosition = new Vector2(-20, 59);
         ((RectTransform)paper.Find("category (1)")).anchoredPosition = new Vector2(-20, -136);
+        if (tutorial)
+        {
+            // The title of the record is printed in the sprite. Leave its upper half clear.
+            SetBox(description, new Vector2(224, 77), new Vector2(490, 32));
+            description.alignment = TextAlignmentOptions.Center;
+            ((RectTransform)paper.Find("category")).anchoredPosition = new Vector2(-20, 6);
+            objectives.rectTransform.anchoredPosition = new Vector2(212, -50);
+        }
         Transform active = paper.Find("category (2)"), completed = paper.Find("category (3)");
         ((RectTransform)completed).anchoredPosition = ((RectTransform)active).anchoredPosition + Vector2.right * 195;
         Connect(active, () => Switch(QuestStatus.Active));
@@ -116,25 +126,50 @@ internal sealed class DesignerQuestPopup
             row.SetActive(false);
             Object.Destroy(row);
         }
+        // An introductory card uses the same list row; it never writes a quest into the village log.
+        if (tutorial && (log == null || log.gameObject.scene != paper.gameObject.scene))
+        {
+            ShowTutorialCard();
+            return;
+        }
         var entries = log == null ? Enumerable.Empty<QuestLog.Entry>() : log.Entries.Where(e => e.Status == tab);
         if (tab == QuestStatus.Completed) entries = entries.Reverse();
         if (selected == null || !entries.Contains(selected)) selected = entries.FirstOrDefault();
         int count = 0;
         foreach (var entry in entries)
         {
-            var row = (RectTransform)Object.Instantiate(template, list, false);
-            // The original row's artwork is offset from its container's centre.
-            row.anchorMin = row.anchorMax = new Vector2(.5f, 1);
-            row.anchoredPosition = new Vector2(364, -226 - count++ * 67);
-            row.Find("Text (TMP)").GetComponent<TMP_Text>().text = entry.Definition.Title;
-            row.Find("GameObject/Text (TMP)").GetComponent<TMP_Text>().text = entry.Status == QuestStatus.Active ? "진행" : "완료";
-            row.gameObject.SetActive(true);
+            var row = AddRow(count++, entry.Definition.Title, entry.Status == QuestStatus.Active ? "진행" : "완료");
             Connect(row, () => { selected = entry; ShowDetails(); });
         }
         list.sizeDelta = new Vector2(0, count * 67);
         empty.gameObject.SetActive(count == 0);
         empty.text = tab == QuestStatus.Active ? "진행 중인 퀘스트가 없습니다." : "완료한 퀘스트가 없습니다.";
         ShowDetails();
+    }
+
+    private void ShowTutorialCard()
+    {
+        bool active = tab == QuestStatus.Active;
+        empty.gameObject.SetActive(!active);
+        empty.text = "완료한 퀘스트가 없습니다.";
+        list.sizeDelta = new Vector2(0, active ? 67 : 0);
+        title.text = active ? "실습장으로 가는 길" : "";
+        status.text = active ? "[진행 중]" : "";
+        description.text = active ? "고양이의 안내를 따라 숲길을 지나가세요." : "";
+        objectives.text = active ? "지도를 확인하고 다리를 건너 실습장에 도착하기" : "";
+        rewards.text = "";
+        if (active) AddRow(0, title.text, "진행");
+    }
+
+    private RectTransform AddRow(int index, string name, string state)
+    {
+        var row = (RectTransform)Object.Instantiate(template, list, false);
+        row.anchorMin = row.anchorMax = new Vector2(.5f, 1);
+        row.anchoredPosition = new Vector2(364, -226 - index * 67);
+        row.Find("Text (TMP)").GetComponent<TMP_Text>().text = name;
+        row.Find("GameObject/Text (TMP)").GetComponent<TMP_Text>().text = state;
+        row.gameObject.SetActive(true);
+        return row;
     }
 
     private void ShowDetails()

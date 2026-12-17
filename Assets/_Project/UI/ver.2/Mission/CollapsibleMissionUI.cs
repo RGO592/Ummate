@@ -22,6 +22,16 @@ public sealed class CollapsibleMissionUI : MonoBehaviour
     private string questTip;
     private int visibleGoals, tipLayout = -1;
     private bool expanded;
+    private bool showPreparation, supplyReceived, toolReceived;
+
+    // StarterStoryDirector provides the receipts by objective ID, independent of acquisition order.
+    public void SetPreparation(bool visible, bool supplies, bool tools)
+    {
+        showPreparation = visible;
+        supplyReceived = supplies;
+        toolReceived = tools;
+        Refresh();
+    }
 
     private void Awake() => SetExpanded(startExpanded);
 
@@ -132,6 +142,22 @@ public sealed class CollapsibleMissionUI : MonoBehaviour
     {
         if (rows == null) return;
         QuestLog.Entry main = quests != null ? quests.CurrentMain : null;
+        if (showPreparation)
+        {
+            title.text = "첫 실습을 위한 준비";
+            questTip = null;
+            visibleGoals = 2;
+            for (int i = 0; i < rows.Length; i++)
+            {
+                rows[i].gameObject.SetActive(i < 2);
+                checkboxes[i].gameObject.SetActive(i < 2);
+                if (i >= 2) continue;
+                rows[i].text = i == 0 ? "상점에서 물품 받기" : "협회에서 도구 받기";
+                completionFlowers[i].enabled = i == 0 ? supplyReceived : toolReceived;
+            }
+            RefreshTip();
+            return;
+        }
         title.text = main != null ? main.Definition.Title : "진행 중인 퀘스트 없음";
         questTip = main != null ? quests.CurrentTip : null;
         visibleGoals = 0;

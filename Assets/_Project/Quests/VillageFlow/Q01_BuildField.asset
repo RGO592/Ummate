@@ -16,7 +16,8 @@ MonoBehaviour:
   title: "밭을 만들어보자!"
   description: "B 건설모드에서 밭을 직접 설치해 보자. (임시 문구)"
   category: 0
-  prerequisites: []
+  prerequisites:
+  - {fileID: 11400000, guid: 2b00b07fa2e849ca81b0e2f225bbabe6, type: 2}
   objectives:
   - id: place_field
     description: "밭 1개 설치"

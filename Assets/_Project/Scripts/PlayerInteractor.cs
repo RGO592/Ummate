@@ -9,7 +9,7 @@ public sealed class PlayerInteractor : MonoBehaviour
 
     private void Update()
     {
-        if (SceneTransitionService.IsTraveling) return;
+        if (SceneTransitionService.IsTraveling || StoryDialogue.BlocksInteraction) return;
         Keyboard keyboard = Keyboard.current;
         if (Application.isFocused && keyboard != null && keyboard.fKey.wasPressedThisFrame)
         {

@@ -1,0 +1,98 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e482e40644fa45e1966ef6af8034cc4e, type: 3}
+  m_Name: P01_FirstPotion
+  m_EditorClassIdentifier: Assembly-CSharp::QuestDefinition
+  id: P01
+  title: "첫 물약"
+  description: "상점 주인의 의뢰로 섬의 특별한 풀과 물을 모아 가마솥에서 물약을 만들어 보자."
+  category: 0
+  prerequisites:
+  - {fileID: 11400000, guid: 27c4dd5718abc79529a6b189746b467d, type: 2}
+  objectives:
+  - id: hear_request
+    description: "상점 주인의 이야기 듣기"
+    eventType: 16
+    item: {fileID: 0}
+    target: hear_request
+    excludedTargets: []
+    requiredAmount: 1
+    tip: "상점에 들러 주인과 이야기해 보세요."
+    startMessage: 
+    navigationTargetId: trading_post
+    navigationScene: 
+  - id: brew_orange
+    description: "주황물약 만들기"
+    eventType: 18
+    item: {fileID: 11400000, guid: 64127eb25ca24cf6ab36609ab0cfa383, type: 2}
+    target: 
+    excludedTargets: []
+    requiredAmount: 1
+    tip: "잡초를 [F]로 캐서 빨간풀·노란풀을 모으고\n우물에서 물을 길어 집 앞 가마솥에서 만들어요."
+    startMessage: 
+    navigationTargetId: 
+    navigationScene: 
+  - id: deliver_orange
+    description: "상점에 주황물약 전달하기"
+    eventType: 16
+    item: {fileID: 0}
+    target: deliver_orange
+    excludedTargets: []
+    requiredAmount: 1
+    tip: "주황물약을 들고 상점에 가 보세요."
+    startMessage: 
+    navigationTargetId: trading_post
+    navigationScene: 
+  - id: meet_neighbor
+    description: "광장의 주민 만나기"
+    eventType: 16
+    item: {fileID: 0}
+    target: meet_neighbor
+    excludedTargets: []
+    requiredAmount: 1
+    tip: "광장 분수 근처의 주민에게\n[F]로 말을 걸어 보세요."
+    startMessage: 
+    navigationTargetId: 
+    navigationScene: 
+  - id: brew_purple
+    description: "보라물약 만들기"
+    eventType: 18
+    item: {fileID: 11400000, guid: bf87fcc5c9914e91a56f03bd98f54810, type: 2}
+    target: 
+    excludedTargets: []
+    requiredAmount: 1
+    tip: "빨간풀·파란풀·물을 모아\n집 앞 가마솥에서 만들어요."
+    startMessage: 
+    navigationTargetId: 
+    navigationScene: 
+  - id: deliver_purple
+    description: "주민에게 보라물약 전달하기"
+    eventType: 16
+    item: {fileID: 0}
+    target: deliver_purple
+    excludedTargets: []
+    requiredAmount: 1
+    tip: "광장의 주민에게 보라물약을 전해 주세요."
+    startMessage: 
+    navigationTargetId: 
+    navigationScene: 
+  sequentialObjectives: 1
+  retiredObjectiveIds: []
+  completeOnStart: 0
+  manualStart: 0
+  assumeCompletedInOlderSaves: 1
+  startItems: []
+  startMessage: 
+  startMessageUntilClick: 0
+  rewardItems: []
+  rewardGold: 0
+  pendingRewards: []

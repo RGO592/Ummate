@@ -92,12 +92,20 @@ public sealed class GameplayUI : MonoBehaviour
         {
             if (CanOpenInventory() && !inventory.IsOpen) quest.Open();
         });
+        var tutorial = Local<TutorialHud>(scene);
         Transform map = transform.Find("Map_PopupCanvas");
         if (map && quest.PlayerBody)
         {
             minimap = hud.gameObject.AddComponent<GameplayMinimap>();
             minimap.Bind(quest.PlayerBody, map, mapMarker, book.Find("CloseButton"),
-                () => CanOpenInventory() && !inventory.IsOpen && quest.enabled, LockInventoryInput);
+                () => CanOpenInventory() && !inventory.IsOpen && (tutorial || quest.enabled), LockInventoryInput);
+        }
+
+        if (tutorial)
+        {
+            pause.enabled = false;
+            tutorial.Bind(hud, inventory, quest, journal, minimap);
+            return;
         }
 
         missions = hud.GetComponentsInChildren<CollapsibleMissionUI>(true);
@@ -133,6 +141,14 @@ public sealed class GameplayUI : MonoBehaviour
     {
         QuestLog log = PlayerData<QuestLog>(gameObject.scene);
         foreach (CollapsibleMissionUI mission in missions) mission.BindQuestLog(log);
+    }
+
+    // V02 presentation only. Both sources of supplies may change independently.
+    public void SetPreparation(bool visible, bool supplies, bool tools)
+    {
+        if (missions != null)
+            foreach (var mission in missions) mission.SetPreparation(visible, supplies, tools);
+        Local<PlayerFeedbackUI>(gameObject.scene)?.ShowPreparationHint(!visible || supplies, !visible || tools);
     }
 
     private bool CanOpenInventory() =>

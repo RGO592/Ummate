@@ -2,10 +2,13 @@ using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 // Owned by the local HUD so suspending a gameplay scene also suspends its map camera.
 public sealed class GameplayMinimap : MonoBehaviour
 {
+    private TutorialHud tutorial;
+    private RectTransform destinationDot;
     private Camera mapCamera;
     private RenderTexture texture;
     private Rigidbody player;
@@ -19,6 +22,7 @@ public sealed class GameplayMinimap : MonoBehaviour
     public void Bind(Rigidbody body, Transform map, Sprite marker, Transform closeTemplate,
         Func<bool> available, Func<IDisposable> acquire)
     {
+        tutorial = GameplayUI.Local<TutorialHud>(gameObject.scene);
         player = body;
         popup = map.gameObject;
         popup.SetActive(false);
@@ -65,7 +69,23 @@ public sealed class GameplayMinimap : MonoBehaviour
         closeButton.targetGraphic = close.GetComponentInChildren<Image>(true);
         closeButton.targetGraphic.raycastTarget = true;
         closeButton.onClick.AddListener(Close);
-        if (gameObject.scene.name == "SpiritGridScene")
+        if (tutorial)
+        {
+            var selected = map.Find("L_button/Select");
+            selected.Find("Text (TMP)").GetComponent<TMPro.TMP_Text>().text = "숲길";
+            var goal = map.Find("L_button/N_Select");
+            goal.Find("Text (TMP)").GetComponent<TMPro.TMP_Text>().text = "실습장 방향";
+            var icon = goal.Find("icon").GetComponent<Image>();
+            var forestIcon = selected.Find("icon").GetComponent<Image>();
+            (forestIcon.sprite, icon.sprite) = (icon.sprite, forestIcon.sprite);
+            destinationDot = Rect("PracticeGround", area.Find("Terrain"));
+            destinationDot.sizeDelta = Vector2.one * 44;
+            var image = destinationDot.gameObject.AddComponent<Image>();
+            image.sprite = icon.sprite;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+        }
+        else if (gameObject.scene.name == "SpiritGridScene")
         {
             Transform selected = map.Find("L_button/Select"), other = map.Find("L_button/N_Select");
             var a = selected.Find("Text (TMP)").GetComponent<TMPro.TMP_Text>();
@@ -111,12 +131,12 @@ public sealed class GameplayMinimap : MonoBehaviour
 
     private void Open()
     {
-        if (!player || IsOpen || !canOpen()) return;
+        if (!isActiveAndEnabled || !player || IsOpen || !canOpen()) return;
         inputLease = lockInput();
         popup.SetActive(true);
     }
 
-    private void Close()
+    internal void Close()
     {
         if (!IsOpen) return;
         popup.SetActive(false);
@@ -127,6 +147,11 @@ public sealed class GameplayMinimap : MonoBehaviour
     private void LateUpdate()
     {
         Follow();
+        if (tutorial && !SceneTransitionService.IsTraveling && !StoryDialogue.IsOpen &&
+            Application.isFocused && Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame)
+        {
+            if (IsOpen) Close(); else Open();
+        }
         if (IsOpen && UIEscape.WasPressed) { UIEscape.Consume(); Close(); }
     }
 
@@ -134,6 +159,13 @@ public sealed class GameplayMinimap : MonoBehaviour
     {
         if (!player || !mapCamera) return;
         mapCamera.transform.position = new Vector3(player.position.x, 80, player.position.z);
+        if (destinationDot && tutorial.Destination)
+        {
+            Vector3 delta = tutorial.Destination.position - player.position;
+            float width = ((RectTransform)destinationDot.parent).rect.width;
+            var offset = new Vector2(delta.x, delta.z) * (width / (2f * mapCamera.orthographicSize));
+            destinationDot.anchoredPosition = Vector2.ClampMagnitude(offset, width * .45f);
+        }
         var direction = new Vector2(player.linearVelocity.x, player.linearVelocity.z);
         if (direction.sqrMagnitude < .01f) return;
         foreach (var dot in headingDots)

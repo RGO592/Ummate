@@ -255,6 +255,19 @@ public sealed class GameSaveSystem : MonoBehaviour
 #endif
     }
 
+    // Items introduced by the opening story (herbs, water, potions) are saved like scene-listed ones, optional in
+    // older saves, without editing this scene's list. Ids are the asset names.
+    private void Awake()
+    {
+        StarterStoryConfig story = StarterStoryConfig.Instance;
+        if (story == null || items == null) return;
+        var merged = items.ToList();
+        foreach (ItemDefinition item in story.SaveItems)
+            if (item != null && merged.All(b => b != null && b.item != item && b.id != item.name))
+                merged.Add(new ItemBinding { id = item.name, item = item, optionalInOlderSaves = true });
+        items = merged.ToArray();
+    }
+
     private void OnEnable()
     {
         if (sleepTransition != null) sleepTransition.SleepCompleted += AutoSave;
@@ -371,9 +384,18 @@ public sealed class GameSaveSystem : MonoBehaviour
         return SaveToSlot(slot);
     }
 
+    // Story hook: a non-empty reason refuses the save (the opening tutorial's 30-second first crop).
+    public static Func<string> SaveBlocker;
+
     private bool SaveToSlot(int slot)
     {
         if (!CanUseSaves("저장할 수 없습니다: 취침·지역 이동 또는 저장 처리 중입니다.", report: false)) return false;
+        string blocked = SaveBlocker?.Invoke();
+        if (!string.IsNullOrEmpty(blocked))
+        {
+            Report(blocked);
+            return false;
+        }
         // Without New Game / Continue / Load (Play started straight in a gameplay scene) the live state is
         // only the scene's defaults: the silent auto-save must not replace the auto slot with it. A manual
         // save is the player's explicit choice of the current state and is always allowed.
@@ -481,6 +503,7 @@ public sealed class GameSaveSystem : MonoBehaviour
         mission.RestoreState(data.mission);
         // Copies quest states and counts only: no start items, rewards or progress are replayed.
         quests.RestoreState(data.quests);
+        StoryFlags.Restore(data.storyFlags);
         foreach (var saved in data.plots) plots.Single(b => b.id == saved.id).plot.RestoreState(saved);
         foreach (var saved in data.chickens) chickens.Single(b => b.id == saved.id).chicken.RestoreState(saved);
         foreach (var saved in data.cows) cows.Single(b => b.id == saved.id).cow.RestoreState(saved);
@@ -531,6 +554,7 @@ public sealed class GameSaveSystem : MonoBehaviour
             unlockedItems = inventory.UnlockedItems.Select(ItemIdOf).Where(id => id != null).OrderBy(id => id, StringComparer.Ordinal).ToArray(),
             mission = mission.CaptureState(),
             quests = quests.CaptureState(),
+            storyFlags = StoryFlags.Capture(),
             plots = plots.Select(b => b.plot.CaptureState(b.id)).ToArray(),
             chickens = chickens.Select(b => b.chicken.CaptureState(b.id)).ToArray(),
             cows = cows.Select(b => b.cow.CaptureState(b.id)).ToArray(),

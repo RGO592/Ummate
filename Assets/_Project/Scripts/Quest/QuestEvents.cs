@@ -15,7 +15,10 @@ public enum QuestEventType
     SaplingPlanted,
     EnvironmentTilePlaced, // A Hex newly placed or moved onto a cell (never ghosts, failures or loads). target = EnvironmentTileType name
     HabitatCompleted, // First discovery only. target = HabitatDefinition.Id
-    HabitatPatternStanding // Every cell change that leaves the pattern on the grid, so a quest whose turn comes after the discovery can still finish. target = HabitatDefinition.Id
+    HabitatPatternStanding, // Every cell change that leaves the pattern on the grid, so a quest whose turn comes after the discovery can still finish. target = HabitatDefinition.Id
+    StoryProgress, // A story beat finished (dialogue, hand-over). target = the beat id, e.g. "shop_supplies"
+    ItemBought, // A store purchase succeeded. item = the bought item
+    PotionBrewed // The cauldron made a potion. item = the potion
 }
 
 // Gameplay systems report what actually succeeded; QuestLog decides what it means.

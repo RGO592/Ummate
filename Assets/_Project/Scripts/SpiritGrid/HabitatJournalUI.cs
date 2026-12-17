@@ -209,7 +209,9 @@ public sealed class HabitatJournalUI : MonoBehaviour
         RectTransform pages = CreateRect("Pages", book);
         pages.sizeDelta = new Vector2(1703f, 932f);
         pages.anchoredPosition = new Vector2(0f, 9f);
-        ApplySprite(pages.gameObject.AddComponent<Image>(), panelSprite, PanelFallback);
+        // The ver.3 book includes its paper and spine in the cover artwork.
+        if (panelSprite || !coverSprite)
+            ApplySprite(pages.gameObject.AddComponent<Image>(), panelSprite, PanelFallback);
 
         // Both pages have an inner margin at the fold. The single ribbon marks the forest/river section.
         RectTransform left = PageContent("Index", pages, -416f);
@@ -260,8 +262,8 @@ public sealed class HabitatJournalUI : MonoBehaviour
         Strip(rule.rectTransform, -704f, 88f);
 
         RectTransform bookmark = CreateRect("ForestRiverBookmark", book);
-        bookmark.anchoredPosition = new Vector2(-182f, -464f);
-        bookmark.sizeDelta = new Vector2(98f, 89f);
+        bookmark.anchoredPosition = new Vector2(-695f, 493f);
+        bookmark.sizeDelta = new Vector2(77f, 85f);
         Image ribbon = bookmark.gameObject.AddComponent<Image>();
         ApplySprite(ribbon, bookmarkSprite, FoundColor);
         ribbon.raycastTarget = false;

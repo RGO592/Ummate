@@ -29,7 +29,8 @@ public sealed class TradingPostUI : MonoBehaviour
     [SerializeField, Min(1), Tooltip("한 번에 구매할 수 있는 최대 수량.")]
     private int maxBuyQuantity = 99;
 
-    internal IReadOnlyList<ItemDefinition> BuyCatalog => buyCatalog;
+    // The story config may add items (e.g. basic seeds) without editing the scene's list.
+    internal IReadOnlyList<ItemDefinition> BuyCatalog => StarterStoryConfig.MergeBuyCatalog(buyCatalog);
     internal int MaxBuyQuantity => maxBuyQuantity;
 
     private enum Tab { Sell, Buy }

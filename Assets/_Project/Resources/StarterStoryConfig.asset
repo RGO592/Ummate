@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5800a6b8ad64faa8ab5aea426b3bd62, type: 3}
+  m_Name: StarterStoryConfig
+  m_EditorClassIdentifier: Assembly-CSharp::StarterStoryConfig
+  quests:
+  - quest: {fileID: 11400000, guid: 2b00b07fa2e849ca81b0e2f225bbabe6, type: 2}
+    insertBeforeId: Q01
+  - quest: {fileID: 11400000, guid: 482f32f8206d4b119e317c7daed358cc, type: 2}
+    insertBeforeId: Q06
+  saveItems:
+  - {fileID: 11400000, guid: f1988dead6744963bf6638d8ab67abd0, type: 2}
+  - {fileID: 11400000, guid: edbb163edcf641b3bdf3ff37db369472, type: 2}
+  - {fileID: 11400000, guid: 2f001cb712fd4a72b739b737bb0fe6af, type: 2}
+  - {fileID: 11400000, guid: 1a58cc5a45da4514b82f1b5fd7a8bd45, type: 2}
+  - {fileID: 11400000, guid: 55b0fde19c204f36abe19386fe2f4be2, type: 2}
+  - {fileID: 11400000, guid: 64127eb25ca24cf6ab36609ab0cfa383, type: 2}
+  - {fileID: 11400000, guid: bf87fcc5c9914e91a56f03bd98f54810, type: 2}
+  extraBuyCatalog:
+  - {fileID: 11400000, guid: 3208e0eca67ee604c9647d55200a0494, type: 2}
+  guideName: "[이름]"
+  playerName: "주인공"
+  shopkeeperName: "상점 주인"
+  neighborName: "주민"
+  shopGifts:
+  - item: {fileID: 11400000, guid: 3208e0eca67ee604c9647d55200a0494, type: 2}
+    quantity: 3
+  - item: {fileID: 11400000, guid: b5bde02f8f41a972f98475f9d2c020e1, type: 2}
+    quantity: 1
+  shopGiftGold: 50
+  guildTools:
+  - item: {fileID: 11400000, guid: ec5bd5f63bd93e8061604f8c6770cfd9, type: 2}
+    quantity: 1
+  - item: {fileID: 11400000, guid: d48ee8a945ecf1740a8a626dd4419e73, type: 2}
+    quantity: 1
+  firstGrowthSeconds: 30
+  firstCrop: {fileID: 11400000, guid: 38a0a5a364aa32440b722f92566d4c39, type: 2}
+  basicSeeds: {fileID: 11400000, guid: 3208e0eca67ee604c9647d55200a0494, type: 2}
+  herbs:
+  - {fileID: 11400000, guid: f1988dead6744963bf6638d8ab67abd0, type: 2}
+  - {fileID: 11400000, guid: edbb163edcf641b3bdf3ff37db369472, type: 2}
+  - {fileID: 11400000, guid: 2f001cb712fd4a72b739b737bb0fe6af, type: 2}
+  - {fileID: 11400000, guid: 1a58cc5a45da4514b82f1b5fd7a8bd45, type: 2}
+  water: {fileID: 11400000, guid: 55b0fde19c204f36abe19386fe2f4be2, type: 2}
+  orangePotion: {fileID: 11400000, guid: 64127eb25ca24cf6ab36609ab0cfa383, type: 2}
+  purplePotion: {fileID: 11400000, guid: bf87fcc5c9914e91a56f03bd98f54810, type: 2}
+  recipes:
+  - output: {fileID: 11400000, guid: 64127eb25ca24cf6ab36609ab0cfa383, type: 2}
+    inputs:
+    - {fileID: 11400000, guid: f1988dead6744963bf6638d8ab67abd0, type: 2}
+    - {fileID: 11400000, guid: edbb163edcf641b3bdf3ff37db369472, type: 2}
+    - {fileID: 11400000, guid: 55b0fde19c204f36abe19386fe2f4be2, type: 2}
+    unlockQuestId: P01
+    unlockObjectiveId: hear_request
+  - output: {fileID: 11400000, guid: bf87fcc5c9914e91a56f03bd98f54810, type: 2}
+    inputs:
+    - {fileID: 11400000, guid: f1988dead6744963bf6638d8ab67abd0, type: 2}
+    - {fileID: 11400000, guid: 1a58cc5a45da4514b82f1b5fd7a8bd45, type: 2}
+    - {fileID: 11400000, guid: 55b0fde19c204f36abe19386fe2f4be2, type: 2}
+    unlockQuestId: P01
+    unlockObjectiveId: meet_neighbor
+  weedRegrowSeconds: 60
+  fieldHintPosition: {x: 8.9, y: 0, z: 24.53}
+  fieldHintRadius: 5
+  arrivalFallbackSeconds: 5
