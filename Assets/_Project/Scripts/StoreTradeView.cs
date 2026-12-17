@@ -24,6 +24,7 @@ public sealed class StoreTradeView : MonoBehaviour
     private Sprite selectedTab, otherTab;
     private Button previous, next;
     private Slider quantitySlider;
+    private Image quantityFill;
     private GraphicRaycaster mainRaycaster;
     private ItemDefinition selected;
     private bool selling, trading, initialized;
@@ -104,6 +105,11 @@ public sealed class StoreTradeView : MonoBehaviour
         var track = detail.Find("Quantity Control Slider");
         quantitySlider = track.GetComponent<Slider>() ?? track.gameObject.AddComponent<Slider>();
         quantitySlider.transition = Selectable.Transition.None;
+        quantityFill = track.Find("Slider").GetComponent<Image>();
+        quantityFill.type = Image.Type.Filled;
+        quantityFill.fillMethod = Image.FillMethod.Horizontal;
+        quantityFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+        quantityFill.raycastTarget = false;
         quantitySlider.handleRect = (RectTransform)track.Find("Button");
         quantitySlider.handleRect.anchoredPosition = Vector2.zero;
         track.Find("Background").GetComponent<Image>().raycastTarget = true;
@@ -280,6 +286,12 @@ public sealed class StoreTradeView : MonoBehaviour
         quantitySlider.minValue = 1;
         quantitySlider.maxValue = limit;
         quantitySlider.SetValueWithoutNotify(quantity);
+        // The artwork extends slightly beyond the handle's travel at both ends.
+        // Keep its original size and align the fill edge with the handle center.
+        var fill = quantityFill.rectTransform;
+        var handle = quantitySlider.handleRect;
+        float center = fill.InverseTransformPoint(handle.TransformPoint(handle.rect.center)).x;
+        quantityFill.fillAmount = Mathf.InverseLerp(fill.rect.xMin, fill.rect.xMax, center);
         quantitySlider.interactable = limit > 1;
         Label("QuantityPanel/Check Quantity/Text (TMP)").text = quantity + "개";
         Label("Text/Text (TMP)").text = inventory.GetQuantity(selected) + "개";

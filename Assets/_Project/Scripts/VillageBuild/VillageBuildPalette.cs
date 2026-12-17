@@ -6,22 +6,23 @@ using UnityEngine.UI;
 using Image = UnityEngine.UI.Image;
 using Button = UnityEngine.UI.Button;
 
-// Temporary bottom build palette, separate from the Quickbar. Builds its own overlay canvas at runtime
-// (same approach as TradingPostUI / QuestWindow); the final look replaces this view, not the controller.
+// Build overlay above the quickbar, styled from the local HUD's Tip panel.
 [DisallowMultipleComponent]
 public sealed class VillageBuildPalette : MonoBehaviour
 {
-    [Header("Appearance (UI ver.2 assets)")]
+    [Header("Appearance")]
     [SerializeField] private TMP_FontAsset font;
     [SerializeField] private Sprite panelSprite;
     [SerializeField] private Sprite buttonSprite;
     [SerializeField, Tooltip("Below PlayerFeedbackUI (100) and QuestWindow (250).")]
     private int sortingOrder = 90;
 
-    private static readonly Color TextColor = new Color(0.27f, 0.19f, 0.12f);
-    private static readonly Color SelectedColor = new Color(1f, 0.9f, 0.62f);
-    private static readonly Color LockedColor = new Color(0.6f, 0.58f, 0.55f);
-    private const string IdleHint = "시설을 고르거나, 설치한 시설을 클릭해 옮기세요.   WASD·휠클릭 드래그: 시점 이동   휠: 확대   B / ESC: 종료";
+    private static readonly Color Cream = new Color32(255, 244, 218, 255);
+    private static readonly Color Ink = new Color32(65, 39, 19, 255);
+    private static readonly Color Wood = new Color32(105, 82, 65, 255);
+    private static readonly Color Gold = new Color32(255, 206, 114, 255);
+    private const string IdleHint = "시설을 선택하거나 설치한 시설을 클릭해 옮기세요.     WASD / 휠 드래그  시점 이동     휠  확대     B / ESC  종료";
+    private TMP_Text themeText;
 
     private readonly List<(VillageFacilityDefinition facility, Button button, Image image)> entries =
         new List<(VillageFacilityDefinition, Button, Image)>();
@@ -47,7 +48,16 @@ public sealed class VillageBuildPalette : MonoBehaviour
     public void SetSelected(VillageFacilityDefinition selected)
     {
         foreach (var entry in entries)
-            entry.image.color = entry.facility == selected ? SelectedColor : Color.white;
+        {
+            bool locked = !entry.button.interactable;
+            bool active = !locked && entry.facility == selected;
+            entry.image.color = active ? Gold : Wood;
+            var label = entry.button.GetComponentInChildren<TMP_Text>(true);
+            label.color = locked ? new Color32(210, 196, 173, 255) : active ? Ink : Cream;
+            var size = entry.facility.Footprint;
+            string detail = locked ? $"잠김  ·  {size.x}×{size.y}" : $"{size.x}×{size.y}";
+            label.text = $"{entry.facility.DisplayName}\n<size=75%>{detail}</size>";
+        }
         SetHint(selected != null ? $"{selected.DisplayName}: 좌클릭 설치   R: 회전   우클릭 / ESC: 취소" : null);
     }
 
@@ -76,9 +86,28 @@ public sealed class VillageBuildPalette : MonoBehaviour
         panel.anchoredPosition = new Vector2(0f, 160f);
         panel.sizeDelta = new Vector2(1160f, 170f);
         Image background = panel.gameObject.AddComponent<Image>();
-        ApplySprite(background, panelSprite, new Color(0.98f, 0.95f, 0.88f));
+        var hud = GameplayUI.Local<DesignerGameplayHud>(gameObject.scene);
+        var tip = hud ? hud.transform.Find("GuideTooltip/TooltipPanel") : null;
+        var sample = tip ? tip.GetComponent<Image>() : null;
+        themeText = tip ? tip.Find("MainTextArea/MainText")?.GetComponent<TMP_Text>() : null;
+        if (sample)
+        {
+            background.sprite = sample.sprite;
+            background.type = sample.type;
+            background.pixelsPerUnitMultiplier = sample.pixelsPerUnitMultiplier;
+            background.color = sample.color;
+        }
+        else
+        {
+            ApplySprite(background, panelSprite);
+            background.color = new Color32(57, 43, 35, 240);
+        }
+        DesignerGameplayHud.ReinforcePanel(panel);
 
         hint = CreateText("Hint", panel, "", 21f);
+        hint.enableAutoSizing = true;
+        hint.fontSizeMin = 16f;
+        hint.fontSizeMax = 21f;
         RectTransform hintRect = hint.rectTransform;
         hintRect.anchorMin = new Vector2(0f, 1f);
         hintRect.anchorMax = Vector2.one;
@@ -100,12 +129,13 @@ public sealed class VillageBuildPalette : MonoBehaviour
         {
             if (facility == null) continue;
             VillageFacilityDefinition picked = facility;
-            Vector2Int size = facility.Footprint;
-            Button button = CreateButton(facility.Id, row, $"{facility.DisplayName}\n<size=70%>{size.x}×{size.y}</size>",
+            Button button = CreateButton(facility.Id, row, facility.DisplayName,
                 () => FacilityPicked?.Invoke(picked));
             entries.Add((facility, button, button.GetComponent<Image>()));
         }
-        CreateButton("Exit", row, "건설 종료", () => ExitRequested?.Invoke());
+        var exit = CreateButton("Exit", row, "건설 종료  (B)", () => ExitRequested?.Invoke());
+        exit.image.color = new Color32(255, 222, 157, 255);
+        exit.GetComponentInChildren<TMP_Text>().color = Ink;
         root.SetActive(false);
     }
 
@@ -116,20 +146,25 @@ public sealed class VillageBuildPalette : MonoBehaviour
         return (RectTransform)go.transform;
     }
 
-    private static void ApplySprite(Image image, Sprite sprite, Color fallback)
+    private static void ApplySprite(Image image, Sprite sprite)
     {
         image.sprite = sprite;
-        image.color = sprite != null ? Color.white : fallback;
         image.type = sprite != null && sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
     }
 
     private TMP_Text CreateText(string objectName, Transform parent, string text, float size)
     {
         TextMeshProUGUI label = CreateRect(objectName, parent).gameObject.AddComponent<TextMeshProUGUI>();
-        if (font != null) label.font = font;
+        if (themeText)
+        {
+            label.font = themeText.font;
+            label.fontSharedMaterial = themeText.fontSharedMaterial;
+            label.fontStyle = themeText.fontStyle;
+        }
+        else if (font != null) label.font = font;
         label.text = text;
         label.fontSize = size;
-        label.color = TextColor;
+        label.color = themeText ? themeText.color : Cream;
         label.alignment = TextAlignmentOptions.Center;
         label.raycastTarget = false;
         return label;
@@ -139,12 +174,18 @@ public sealed class VillageBuildPalette : MonoBehaviour
     {
         RectTransform rect = CreateRect(objectName, parent);
         Image image = rect.gameObject.AddComponent<Image>();
-        ApplySprite(image, buttonSprite, new Color(0.9f, 0.84f, 0.72f));
+        ApplySprite(image, buttonSprite);
+        var rim = rect.gameObject.AddComponent<UnityEngine.UI.Outline>();
+        rim.effectColor = new Color32(226, 185, 117, 180);
+        rim.effectDistance = new Vector2(1.5f, -1.5f);
         Button button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
         button.navigation = new Navigation { mode = Navigation.Mode.None }; // WASD pans the camera, not UI focus.
         ColorBlock colors = button.colors;
-        colors.disabledColor = LockedColor;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(1.18f, 1.16f, 1.12f);
+        colors.pressedColor = new Color32(213, 193, 170, 255);
+        colors.disabledColor = new Color32(141, 143, 150, 255);
         button.colors = colors;
         button.onClick.AddListener(onClick);
         TMP_Text label = CreateText("Label", rect, text, 26f);
