@@ -27,7 +27,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: bf87fcc5c9914e91a56f03bd98f54810, type: 2}
   extraBuyCatalog:
   - {fileID: 11400000, guid: 3208e0eca67ee604c9647d55200a0494, type: 2}
-  guideName: "[이름]"
+  guideName: "네로"
   playerName: "주인공"
   shopkeeperName: "상점 주인"
   neighborName: "주민"

@@ -34,7 +34,7 @@ public sealed class StarterStoryConfig : ScriptableObject
     private ItemDefinition[] extraBuyCatalog = new ItemDefinition[0];
 
     [Header("Names (임시)")]
-    [SerializeField] private string guideName = "[이름]";
+    [SerializeField] private string guideName = "네로";
     [SerializeField] private string playerName = "주인공";
     [SerializeField] private string shopkeeperName = "상점 주인";
     [SerializeField] private string neighborName = "주민";
