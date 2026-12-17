@@ -516,7 +516,10 @@ public sealed class StarterStoryDirector : MonoBehaviour
                     item.Prompt = _ => "물 긷기";
                     item.Interacted = _ =>
                     {
-                        if (inventory.AddItem(config.Water)) PlayerFeedback.Notify($"{config.Water.DisplayName} 1개를 얻었습니다.");
+                        var energy = PlayerEnergy.For(inventory.gameObject);
+                        if (!PlayerEnergy.CheckAction(energy, EnergyAction.DrawWater) || !inventory.AddItem(config.Water)) return;
+                        PlayerEnergy.SpendAction(energy, EnergyAction.DrawWater);
+                        PlayerFeedback.Notify($"{config.Water.DisplayName} 1개를 얻었습니다.");
                     };
                     break;
                 case StoryInteractable.StoryRole.Cauldron:
@@ -538,8 +541,11 @@ public sealed class StarterStoryDirector : MonoBehaviour
     {
         var herbs = config.Herbs.Where(h => h != null).ToArray();
         if (herbs.Length == 0) return;
+        var energy = PlayerEnergy.For(inventory.gameObject);
+        if (!PlayerEnergy.CheckAction(energy, EnergyAction.GatherHerb)) return;
         ItemDefinition herb = herbs[Random.Range(0, herbs.Length)];
         if (!inventory.AddItem(herb)) return;
+        PlayerEnergy.SpendAction(energy, EnergyAction.GatherHerb);
         PlayerFeedback.Notify($"{herb.DisplayName} 1개를 얻었습니다.");
         weed.SetDepleted(true);
         StartCoroutine(Regrow(weed));
@@ -578,6 +584,8 @@ public sealed class StarterStoryDirector : MonoBehaviour
     {
         var needs = recipe.inputs.Where(i => i != null).GroupBy(i => i).ToArray();
         if (!needs.All(g => inventory.GetQuantity(g.Key) >= g.Count())) return;
+        var energy = PlayerEnergy.For(inventory.gameObject);
+        if (!PlayerEnergy.CheckAction(energy, EnergyAction.BrewPotion)) return;
         foreach (var need in needs) inventory.TryConsume(need.Key, need.Count());
         if (!inventory.AddItem(recipe.output))
         {
@@ -585,6 +593,7 @@ public sealed class StarterStoryDirector : MonoBehaviour
             PlayerFeedback.Notify("물약을 가방에 넣을 수 없어 재료를 돌려받았습니다.");
             return;
         }
+        PlayerEnergy.SpendAction(energy, EnergyAction.BrewPotion);
         if (villageUi && villageUi.TryGetComponent<DesignerInventoryPopup>(out var bag))
             bag.FocusOnNextOpen(recipe.output);
         PlayerFeedback.Notify($"{recipe.output.DisplayName} 1병을 가방에 넣었습니다. (보유 {inventory.GetQuantity(recipe.output)}병)");

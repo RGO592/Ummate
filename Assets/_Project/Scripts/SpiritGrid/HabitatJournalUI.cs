@@ -32,7 +32,7 @@ public sealed class HabitatJournalUI : MonoBehaviour
     private GameObject root;
     private GameObject designerBook;
     private Transform tabs, titles, cards, details;
-    private RectTransform selection;
+    private Sprite selectedCard;
     private int region, animal;
     private static readonly string[] ForestIds = { "bee", "rabbit", "squirrel", "otter", "deer" };
     private RectTransform listRoot, previewRoot;
@@ -209,8 +209,9 @@ public sealed class HabitatJournalUI : MonoBehaviour
         titles = root.transform.Find("Selection Window/Title");
         cards = root.transform.Find("Selection Window/Animal selection");
         details = root.transform.Find("Animal Description");
-        selection = (RectTransform)cards.Find("Animal_Choice");
-        selection.gameObject.SetActive(true);
+        var selection = cards.Find("Animal_Choice").GetComponent<Image>();
+        selectedCard = selection.sprite;
+        selection.gameObject.SetActive(false);
         for (int i = 0; i < tabs.childCount; i++)
         {
             int tab = i;
@@ -261,6 +262,9 @@ public sealed class HabitatJournalUI : MonoBehaviour
         {
             var entry = region == 0 ? ForestEntry(i) : null;
             bool found = entry && HabitatRecords.IsDiscovered(entry.Id);
+            // Animal_Choice includes opaque paper. Replace the backing, never cover the art.
+            var backing = group.GetChild(i).Find("Animal_").GetComponent<Image>();
+            backing.overrideSprite = i == animal ? selectedCard : null;
             foreach (Transform part in group.GetChild(i))
                 foreach (Transform state in part)
                 {
@@ -268,7 +272,6 @@ public sealed class HabitatJournalUI : MonoBehaviour
                     else if (state.name.StartsWith("A_Discovery")) state.gameObject.SetActive(found);
                 }
         }
-        selection.position = group.GetChild(animal).position;
         selected = region == 0 ? ForestEntry(animal) : null;
         bool discovered = selected && HabitatRecords.IsDiscovered(selected.Id);
         var pages = details.GetChild(region);
@@ -283,6 +286,17 @@ public sealed class HabitatJournalUI : MonoBehaviour
         }
         if (previewRoot) previewRoot.gameObject.SetActive(false);
         if (!page) return;
+        // Only the bee has a separate locked page. Use the card's silhouette
+        // for all forest entries, restoring the authored portrait on discovery.
+        if (region == 0)
+        {
+            var portrait = page.Find("Animal").GetComponent<Image>();
+            var silhouette = group.GetChild(animal).Find("Animal_/A_Undeveloped").GetComponent<Image>();
+            portrait.overrideSprite = discovered ? null : silhouette.sprite;
+            portrait.preserveAspect = true;
+            page.Find("Title_NameTag/Name").GetComponent<TMP_Text>().text =
+                discovered ? selected.DisplayName : "???";
+        }
         var hint = page.Find("Hint/Background");
         if (!hint) return;
         var hidden = hint.Find("off");

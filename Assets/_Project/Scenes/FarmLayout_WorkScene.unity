@@ -28363,6 +28363,9 @@ MonoBehaviour:
     moveFacility: 0
     placeHex: 2
     moveHex: 0
+    gatherHerb: 5
+    drawWater: 5
+    brewPotion: 10
   gameDay: {fileID: 511175215}
   developerSource: {fileID: 1385981131}
 --- !u!114 &9800000001

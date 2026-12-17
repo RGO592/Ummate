@@ -11,7 +11,8 @@ public enum EnergyAction
     PlantFlower, WaterFlower, HarvestFlower,
     PlantSapling, ChopHit,
     PlaceFacility, MoveFacility,
-    PlaceHex, MoveHex
+    PlaceHex, MoveHex,
+    GatherHerb, DrawWater, BrewPotion
 }
 
 // Player energy (stamina). Lives on the village player next to PlayerWallet / PlayerInventory. The village scene
@@ -43,6 +44,10 @@ public sealed class PlayerEnergy : MonoBehaviour
         [Header("SpiritGrid 환경 Hex")]
         [Min(0)] public int placeHex;
         [Min(0)] public int moveHex;
+        [Header("채집과 물약 제작")]
+        [Min(0)] public int gatherHerb;
+        [Min(0)] public int drawWater;
+        [Min(0)] public int brewPotion;
 
         public static ActionCosts PrototypeDefaults => new ActionCosts
         {
@@ -50,7 +55,8 @@ public sealed class PlayerEnergy : MonoBehaviour
             plantFlower = 2, waterFlower = 3, harvestFlower = 2,
             plantSapling = 3, chopHit = 4,
             placeFacility = 2, moveFacility = 0,
-            placeHex = 2, moveHex = 0
+            placeHex = 2, moveHex = 0,
+            gatherHerb = 5, drawWater = 5, brewPotion = 10
         };
     }
 
@@ -220,6 +226,9 @@ public sealed class PlayerEnergy : MonoBehaviour
             EnergyAction.MoveFacility => costs.moveFacility,
             EnergyAction.PlaceHex => costs.placeHex,
             EnergyAction.MoveHex => costs.moveHex,
+            EnergyAction.GatherHerb => costs.gatherHerb,
+            EnergyAction.DrawWater => costs.drawWater,
+            EnergyAction.BrewPotion => costs.brewPotion,
             _ => 0
         };
         return Mathf.Max(0, cost);
