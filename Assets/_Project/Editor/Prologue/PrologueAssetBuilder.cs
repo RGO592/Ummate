@@ -190,10 +190,15 @@ public static class PrologueAssetBuilder
                     Place.Center => new Vector2((W - crop.source.x) * 0.5f, (H - crop.source.y) * 0.5f),
                     _ => Vector2.zero,
                 };
-                // Separate the sloping borders of the hand and forest on page three.
                 if (spec.file == "3/2") pageOrigin.x -= 60f;
-                if (spec.file == "3/3") pageOrigin.x += 30f;
                 PlaceTopLeft(image.rectTransform, pageOrigin + crop.offset, crop.size);
+                if (spec.file == "3/3")
+                {
+                    // Extend the forest behind both sloping panels without changing reveal order.
+                    image.rectTransform.SetSiblingIndex(cutEntries[i - 2].rect.GetSiblingIndex());
+                    image.rectTransform.localScale = new Vector3(1.08f, 1f, 1f);
+                    image.rectTransform.anchoredPosition += Vector2.right * (crop.offset.x * 0.08f - 116f);
+                }
                 cutEntries.Add((image.rectTransform, spec));
             }
 

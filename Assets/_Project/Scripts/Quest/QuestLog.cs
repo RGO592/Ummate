@@ -284,9 +284,17 @@ public sealed class QuestLog : MonoBehaviour
             for (int i = 0; i < objectives.Length; i++)
             {
                 QuestDefinition.Objective objective = objectives[i];
-                // A sequential quest only listens for its current objective; anything earlier is not remembered.
-                if (sequential && i != current) continue;
                 if (objective == null || objective.eventType != type || entry.IsObjectiveDone(i)) continue;
+                // Q06 teaches flower first, but either tile can start the pair. The final
+                // objective still requires HabitatTracker to confirm adjacent tiles.
+                if (sequential && i != current)
+                {
+                    bool earlyMushroom = entry.Definition.Id == "Q06"
+                        && type == QuestEventType.EnvironmentTilePlaced
+                        && current >= 0 && objectives[current].id == "place_flower"
+                        && objective.id == "place_mushroom";
+                    if (!earlyMushroom) continue;
+                }
                 if (objective.item != null && objective.item != item) continue;
                 if (!objective.Accepts(target)) continue; // Target filter and excluded targets.
                 int next = type == QuestEventType.HabitatCompleted
